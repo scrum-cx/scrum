@@ -67,11 +67,6 @@ class Team extends Model
         return $this->hasMany(TeamMember::class);
     }
 
-    public function projects(): HasMany
-    {
-        return $this->hasMany(Project::class);
-    }
-
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'team_members')
