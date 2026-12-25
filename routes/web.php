@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -66,4 +67,12 @@ Route::middleware('auth')->group(function () {
     // Direct invite link URL
     Route::get('/invites/{token}', [TeamInviteController::class, 'showByToken'])->name('invites.show');
     Route::post('/invites/{token}', [TeamInviteController::class, 'acceptByToken'])->name('invites.accept');
+
+    // Analytics Dashboard (Manager team & company-wide admin analytics + Member personal analytics)
+    Route::get('/analytics/company', [AnalyticsController::class, 'company'])->name('analytics.company');
+    Route::get('/analytics/company/export/csv', [AnalyticsController::class, 'exportCompanyCsv'])->name('analytics.company.export.csv');
+    Route::get('/analytics/company/print', [AnalyticsController::class, 'printCompanyView'])->name('analytics.company.print');
+    Route::get('/teams/{team}/analytics', [AnalyticsController::class, 'index'])->name('teams.analytics.index');
+    Route::get('/teams/{team}/analytics/export/csv', [AnalyticsController::class, 'exportCsv'])->name('teams.analytics.export.csv');
+    Route::get('/teams/{team}/analytics/print', [AnalyticsController::class, 'printView'])->name('teams.analytics.print');
 });

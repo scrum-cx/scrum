@@ -271,16 +271,13 @@
                             <p class="mt-1 text-xs text-slate-500">Scheduler, call status &amp; notes</p>
                         </button>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Analytics Dashboard"
-                            data-coming-soon-desc="Overall team health, active vs. less-active member alerts, productivity trends with charts, and PDF / Google Sheet export options."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.analytics.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Analytics Dashboard</p>
                             <p class="mt-1 text-xs text-slate-500">Team health, trends &amp; exports</p>
-                        </button>
+                        </a>
 
                         <button
                             type="button"

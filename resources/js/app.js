@@ -123,4 +123,43 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // Print / Save as PDF buttons
+    document.querySelectorAll('[data-print-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            window.print();
+        });
+    });
+
+    // Client-side filter for Company-Wide Project Health table
+    const teamFilter = document.getElementById('analytics-team-filter');
+    const healthFilter = document.getElementById('analytics-health-filter');
+    const projectRows = document.querySelectorAll('[data-project-health-row]');
+
+    if (projectRows.length > 0 && (teamFilter || healthFilter)) {
+        const applyFilters = () => {
+            const selectedTeam = teamFilter ? teamFilter.value : 'all';
+            const selectedHealth = healthFilter ? healthFilter.value : 'all';
+            let visibleCount = 0;
+
+            projectRows.forEach((row) => {
+                const rowTeam = row.getAttribute('data-team-id') || '';
+                const rowHealth = row.getAttribute('data-health') || '';
+                const matchTeam = selectedTeam === 'all' || rowTeam === selectedTeam;
+                const matchHealth = selectedHealth === 'all' || rowHealth === selectedHealth;
+                const show = matchTeam && matchHealth;
+
+                row.classList.toggle('hidden', !show);
+                if (show) visibleCount += 1;
+            });
+
+            const emptyRow = document.getElementById('analytics-project-empty-row');
+            if (emptyRow) {
+                emptyRow.classList.toggle('hidden', visibleCount > 0);
+            }
+        };
+
+        teamFilter?.addEventListener('change', applyFilters);
+        healthFilter?.addEventListener('change', applyFilters);
+    }
 });

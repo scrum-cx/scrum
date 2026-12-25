@@ -237,16 +237,13 @@
                             <p class="mt-1 text-xs text-slate-500">Shared files &amp; versioning</p>
                         </button>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Analytics Dashboard"
-                            data-coming-soon-desc="Track tasks assigned by your manager, weekly completion progress, personal trend graphs, and PDF / Google Sheet exports."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.analytics.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Analytics Dashboard</p>
                             <p class="mt-1 text-xs text-slate-500">Personal progress &amp; trends</p>
-                        </button>
+                        </a>
 
                         <button
                             type="button"
