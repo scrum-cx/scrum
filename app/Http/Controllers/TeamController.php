@@ -37,7 +37,7 @@ class TeamController extends Controller
             session(['active_team_id' => $currentTeam->id]);
         }
 
-        return $this->renderTeamView($user, $teams, $currentTeam);
+        return $this->renderTeamView($request, $user, $teams, $currentTeam);
     }
 
     public function show(Request $request, Team $team): View
@@ -50,7 +50,7 @@ class TeamController extends Controller
         $teams = $this->userTeams($user);
         $currentTeam = $teams->firstWhere('id', $team->id) ?? $team->loadCount('memberships');
 
-        return $this->renderTeamView($user, $teams, $currentTeam);
+        return $this->renderTeamView($request, $user, $teams, $currentTeam);
     }
 
     public function create(Request $request): View
@@ -192,15 +192,54 @@ class TeamController extends Controller
             ->get();
     }
 
-    private function renderTeamView(User $user, Collection $teams, ?Team $currentTeam): View
+    private function renderTeamView(Request $request, User $user, Collection $teams, ?Team $currentTeam): View
     {
+        $projects = collect();
+        $currentProject = null;
+
+        if ($currentTeam) {
+            $projects = $this->teamProjectsForUser($user, $currentTeam);
+
+            $requestedProjectId = $request->query('project');
+            if ($requestedProjectId !== null) {
+                $currentProject = $projects->firstWhere('id', (int) $requestedProjectId);
+            }
+
+            if (! $currentProject && session()->has("active_project_team_{$currentTeam->id}")) {
+                $currentProject = $projects->firstWhere('id', (int) session("active_project_team_{$currentTeam->id}"));
+            }
+
+            if (! $currentProject) {
+                $currentProject = $projects->first();
+            }
+
+            if ($currentProject) {
+                session(["active_project_team_{$currentTeam->id}" => $currentProject->id]);
+            }
+        }
+
         $view = $user->isManager() ? 'teams.manager' : 'teams.member';
 
         return view($view, [
             'user' => $user,
             'teams' => $teams,
             'currentTeam' => $currentTeam,
+            'projects' => $projects,
+            'currentProject' => $currentProject,
         ]);
+    }
+
+    private function teamProjectsForUser(User $user, Team $team): Collection
+    {
+        $query = $team->projects()
+            ->withCount('members')
+            ->latest();
+
+        if (! $user->isManager()) {
+            $query->whereHas('members', fn ($q) => $q->where('users.id', $user->id));
+        }
+
+        return $query->get();
     }
 
     private function authorizeTeamAccess(User $user, Team $team): void

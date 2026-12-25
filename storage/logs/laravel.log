@@ -1,0 +1,34 @@
+[2026-12-23 10:17:57] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/SDEWuNd8rAJ0Y5rTmzwqQhaDft9dXtPDnkPFXEJLiaVfPq22ltM02AL9cr6FpYg8?email=dual%40example.com&account_type=member"} 
+[2026-12-23 10:18:33] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/BjBDzt4wsc4961YhSvWZOfO0I8QRQIG8PZHjaFs8OIsTeuIU4dOOpbtwGPWZwIMm?email=dual%40example.com&account_type=member"} 
+[2026-12-23 11:05:07] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/0uHkyZo9HZDPj43zhUC137mZoutaYFxhjqc9i5HfrSCfyMGrhgOf82IzzyC27PU9?email=dual%40example.com&account_type=member"} 
+[2026-12-23 11:05:26] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/GFblvbE2LtpnGkTP1j5z5QYEO3J4Yls4J1JIlhJAfT99hnDbEF6fyJf1Mthbcp9O?email=dual%40example.com&account_type=member"} 
+[2026-12-23 11:16:54] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/4yFkV39pdAoZsFrnQpN5AsXTTWVF1W2nj4xkGUMLtK4IfGvQ8qDp1qg7Xm7zZK2v?email=dual%40example.com&account_type=member"} 
+[2026-12-23 11:21:07] testing.INFO: Password reset link generated. {"email":"dual@example.com","account_type":"member","reset_url":"http://localhost/reset-password/URNSyXW90HYf9ooGTIo8PrYnZ3mAYRiNNaqEOBhaQLyMnNyBVYNAOY8lbfFuE9r3?email=dual%40example.com&account_type=member"} 
+[2026-12-23 11:21:28] local.ERROR: Writing to directory C:/Users/safwan/AppData/Roaming/PsySH is not allowed. {"exception":"[object] (ErrorException(code: 0): Writing to directory C:/Users/safwan/AppData/Roaming/PsySH is not allowed. at C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/ConfigPaths.php:456)
+[stacktrace]
+#0 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(262): Illuminate/Foundation/Bootstrap/HandleExceptions->handleError(1024, 'Writing to dire...', 'C://Users//safwan...', 456)
+#1 [internal function]: Illuminate/Foundation/Bootstrap/HandleExceptions->Illuminate/Foundation/Bootstrap/{closure}(1024, 'Writing to dire...', 'C://Users//safwan...', 456)
+#2 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/ConfigPaths.php(456): trigger_error('Writing to dire...', 1024)
+#3 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/ConfigPaths.php(485): Psy/ConfigPaths::ensureDir('C:/Users/safwan...')
+#4 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/Configuration.php(1068): Psy/ConfigPaths::touchFileWithMkdir('C:/Users/safwan...')
+#5 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/Configuration.php(1108): Psy/Configuration->setHistoryFile('C:/Users/safwan...')
+#6 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/Configuration.php(1285): Psy/Configuration->getHistoryFile()
+#7 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/Shell.php(192): Psy/Configuration->getReadline()
+#8 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/psy/psysh/src/Shell.php(2213): Psy/Shell->boot()
+#9 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/tinker/src/Console/TinkerCommand.php(77): Psy/Shell->execute('echo 'users=' ....')
+#10 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Laravel/Tinker/Console/TinkerCommand->handle()
+#11 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate/Container/BoundMethod::Illuminate/Container/{closure}()
+#12 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate/Container/Util::unwrapIfClosure(Object(Closure))
+#13 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate/Container/BoundMethod::callBoundMethod(Object(Illuminate/Foundation/Application), Array, Object(Closure))
+#14 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate/Container/BoundMethod::call(Object(Illuminate/Foundation/Application), Array, Array, NULL)
+#15 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate/Container/Container->call(Array)
+#16 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/symfony/console/Command/Command.php(341): Illuminate/Console/Command->execute(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#17 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony/Component/Console/Command/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#18 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/symfony/console/Application.php(1127): Illuminate/Console/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#19 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/symfony/console/Application.php(357): Symfony/Component/Console/Application->doRunCommand(Object(Laravel/Tinker/Console/TinkerCommand), Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#20 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/symfony/console/Application.php(196): Symfony/Component/Console/Application->doRun(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#21 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(202): Symfony/Component/Console/Application->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#22 C:/Users/safwan/OneDrive/Documents/Scrum/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate/Foundation/Console/Kernel->handle(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#23 C:/Users/safwan/OneDrive/Documents/Scrum/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
+#24 {main}
+"} 

@@ -101,6 +101,12 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_members')
+            ->withTimestamps();
+    }
+
     public function avatarUrl(): ?string
     {
         if (! $this->avatar_path) {
