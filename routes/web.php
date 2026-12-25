@@ -1,0 +1,60 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamInviteController;
+use App\Http\Controllers\TeamMemberController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return Auth::check()
+        ? redirect()->route('home')
+        : redirect()->route('login');
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
+
+    Route::get('/register', [RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
+
+    // Teams (creation, switching, settings)
+    Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::get('/teams/create', [TeamController::class, 'create'])->name('teams.create');
+    Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+    Route::get('/teams/join', [TeamInviteController::class, 'showJoinForm'])->name('teams.join');
+    Route::post('/teams/join', [TeamInviteController::class, 'join'])->name('teams.join.submit');
+
+    Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');
+    Route::get('/teams/{team}/settings', [TeamController::class, 'settings'])->name('teams.settings');
+    Route::put('/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+    Route::post('/teams/{team}/invite/regenerate', [TeamController::class, 'regenerateInvite'])->name('teams.invite.regenerate');
+    Route::delete('/teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+    // Team members & roles
+    Route::get('/teams/{team}/members', [TeamMemberController::class, 'index'])->name('teams.members.index');
+    Route::patch('/teams/{team}/members/{member}/role', [TeamMemberController::class, 'updateRole'])->name('teams.members.role');
+    Route::delete('/teams/{team}/members/{member}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
+    Route::post('/teams/{team}/leave', [TeamMemberController::class, 'leave'])->name('teams.leave');
+
+    // Direct invite link URL
+    Route::get('/invites/{token}', [TeamInviteController::class, 'showByToken'])->name('invites.show');
+    Route::post('/invites/{token}', [TeamInviteController::class, 'acceptByToken'])->name('invites.accept');
+});

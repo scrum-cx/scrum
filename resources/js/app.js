@@ -1,0 +1,126 @@
+import './bootstrap';
+
+document.addEventListener('DOMContentLoaded', () => {
+    const closeAllDropdowns = (except = null) => {
+        document.querySelectorAll('[data-dropdown-menu]').forEach((menu) => {
+            if (menu !== except) {
+                menu.classList.add('hidden');
+            }
+        });
+        document.querySelectorAll('[data-dropdown-toggle]').forEach((btn) => {
+            const targetId = btn.getAttribute('data-dropdown-toggle');
+            const targetMenu = targetId ? document.getElementById(targetId) : null;
+            if (targetMenu !== except) {
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    };
+
+    document.querySelectorAll('[data-dropdown-toggle]').forEach((toggle) => {
+        toggle.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const targetId = toggle.getAttribute('data-dropdown-toggle');
+            const menu = targetId ? document.getElementById(targetId) : null;
+            if (!menu) return;
+
+            const isHidden = menu.classList.contains('hidden');
+            closeAllDropdowns(menu);
+            menu.classList.toggle('hidden', !isHidden);
+            toggle.setAttribute('aria-expanded', String(isHidden));
+        });
+    });
+
+    document.querySelectorAll('[data-dropdown-menu]').forEach((menu) => {
+        menu.addEventListener('click', (event) => {
+            if (event.target.closest('[data-coming-soon]')) {
+                closeAllDropdowns();
+                return;
+            }
+            event.stopPropagation();
+        });
+    });
+
+    document.addEventListener('click', () => closeAllDropdowns());
+
+    // Coming-soon placeholder modal
+    const modal = document.getElementById('feature-placeholder-modal');
+    const modalTitle = document.getElementById('feature-modal-title');
+    const modalDesc = document.getElementById('feature-modal-description');
+    const modalBackLabel = document.getElementById('feature-modal-back-label');
+
+    const closeModal = () => {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    const openModal = (title, description, backLabel) => {
+        if (!modal || !modalTitle || !modalDesc) return;
+        modalTitle.textContent = title;
+        modalDesc.textContent = description;
+        if (modalBackLabel) {
+            modalBackLabel.textContent = backLabel || 'Back';
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    document.querySelectorAll('[data-coming-soon]').forEach((trigger) => {
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            closeAllDropdowns();
+            const title = trigger.getAttribute('data-coming-soon') || 'Feature';
+            const description =
+                trigger.getAttribute('data-coming-soon-desc') ||
+                'This section is planned and will be implemented incrementally in the next step.';
+            const backLabel = trigger.getAttribute('data-coming-soon-back') || 'Back';
+            openModal(title, description, backLabel);
+        });
+    });
+
+    if (modal) {
+        modal.querySelectorAll('[data-modal-close]').forEach((btn) => {
+            btn.addEventListener('click', closeModal);
+        });
+
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeAllDropdowns();
+            closeModal();
+        }
+    });
+
+    // Copy-to-clipboard buttons for invite links
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const targetId = btn.getAttribute('data-copy-target');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) return;
+
+            const originalText = btn.textContent;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(input.value);
+                } else {
+                    input.select();
+                    document.execCommand('copy');
+                }
+                btn.textContent = 'Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 1800);
+            } catch {
+                input.select();
+            }
+        });
+    });
+});

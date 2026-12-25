@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class TeamController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $teams = $this->userTeams($user);
+
+        $requestedTeamId = $request->query('team');
+        $currentTeam = null;
+
+        if ($requestedTeamId !== null) {
+            $currentTeam = $teams->firstWhere('id', (int) $requestedTeamId);
+        }
+
+        if (! $currentTeam && session()->has('active_team_id')) {
+            $currentTeam = $teams->firstWhere('id', (int) session('active_team_id'));
+        }
+
+        if (! $currentTeam) {
+            $currentTeam = $teams->first();
+        }
+
+        if ($currentTeam) {
+            session(['active_team_id' => $currentTeam->id]);
+        }
+
+        return $this->renderTeamView($user, $teams, $currentTeam);
+    }
+
+    public function show(Request $request, Team $team): View
+    {
+        $user = $request->user();
+        $this->authorizeTeamAccess($user, $team);
+
+        session(['active_team_id' => $team->id]);
+
+        $teams = $this->userTeams($user);
+        $currentTeam = $teams->firstWhere('id', $team->id) ?? $team->loadCount('memberships');
+
+        return $this->renderTeamView($user, $teams, $currentTeam);
+    }
+
+    public function create(Request $request): View
+    {
+        abort_unless($request->user()->isManager(), 403);
+
+        $activeTeam = $this->resolveBackTeam($request->user());
+
+        return view('teams.create', [
+            'user' => $request->user(),
+            'backTeam' => $activeTeam,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isManager(), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $team = DB::transaction(function () use ($user, $validated): Team {
+            $team = Team::create([
+                'name' => trim($validated['name']),
+                'created_by' => $user->id,
+            ]);
+
+            TeamMember::create([
+                'team_id' => $team->id,
+                'user_id' => $user->id,
+                'role' => 'Manager',
+                'joined_at' => now(),
+            ]);
+
+            return $team;
+        });
+
+        session(['active_team_id' => $team->id]);
+
+        return redirect()
+            ->route('teams.show', $team)
+            ->with('status', "Team \"{$team->name}\" created successfully. Share the invite link below with your members.")
+            ->with('new_invite_url', $team->inviteUrl());
+    }
+
+    public function settings(Request $request, Team $team): View
+    {
+        $user = $request->user();
+        $this->authorizeTeamAccess($user, $team);
+
+        session(['active_team_id' => $team->id]);
+
+        if ($user->isManager() && $team->isOwnedBy($user)) {
+            $memberships = $team->memberships()
+                ->with('user')
+                ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$team->created_by])
+                ->orderBy('joined_at')
+                ->get();
+
+            return view('teams.settings-manager', [
+                'user' => $user,
+                'team' => $team,
+                'memberships' => $memberships,
+            ]);
+        }
+
+        $membership = $team->memberships()
+            ->where('user_id', $user->id)
+            ->first();
+
+        return view('teams.settings-member', [
+            'user' => $user,
+            'team' => $team,
+            'membership' => $membership,
+        ]);
+    }
+
+    public function update(Request $request, Team $team): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isManager() && $team->isOwnedBy($user), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $team->update([
+            'name' => trim($validated['name']),
+        ]);
+
+        return back()->with('status', 'Team name updated successfully.');
+    }
+
+    public function regenerateInvite(Request $request, Team $team): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isManager() && $team->isOwnedBy($user), 403);
+
+        $team->update([
+            'invite_code' => Team::generateUniqueInviteCode(),
+        ]);
+
+        return back()->with('status', 'A new invite link has been generated. The previous link is no longer valid.');
+    }
+
+    public function destroy(Request $request, Team $team): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isManager() && $team->isOwnedBy($user), 403);
+
+        $teamName = $team->name;
+        $deletedId = $team->id;
+
+        $team->delete();
+
+        if ((int) session('active_team_id') === (int) $deletedId) {
+            session()->forget('active_team_id');
+        }
+
+        return redirect()
+            ->route('teams.index')
+            ->with('status', "Team \"{$teamName}\" has been deleted.");
+    }
+
+    private function userTeams(User $user): Collection
+    {
+        if ($user->isManager()) {
+            return $user->createdTeams()
+                ->withCount('memberships')
+                ->latest()
+                ->get();
+        }
+
+        return $user->joinedTeams()
+            ->withCount('memberships')
+            ->orderByPivot('joined_at', 'desc')
+            ->get();
+    }
+
+    private function renderTeamView(User $user, Collection $teams, ?Team $currentTeam): View
+    {
+        $view = $user->isManager() ? 'teams.manager' : 'teams.member';
+
+        return view($view, [
+            'user' => $user,
+            'teams' => $teams,
+            'currentTeam' => $currentTeam,
+        ]);
+    }
+
+    private function authorizeTeamAccess(User $user, Team $team): void
+    {
+        if ($user->isManager()) {
+            abort_unless($team->isOwnedBy($user), 403);
+
+            return;
+        }
+
+        abort_unless($team->hasMember($user), 403);
+    }
+
+    private function resolveBackTeam(User $user): ?Team
+    {
+        $teams = $this->userTeams($user);
+        if (session()->has('active_team_id')) {
+            $active = $teams->firstWhere('id', (int) session('active_team_id'));
+            if ($active) {
+                return $active;
+            }
+        }
+
+        return $teams->first();
+    }
+}
