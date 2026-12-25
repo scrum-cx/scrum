@@ -144,8 +144,16 @@
                     {{-- Project Workspace Box --}}
                     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                            <div class="flex flex-wrap items-center gap-3">
-                                <h2 class="text-lg font-bold text-slate-900">Project &ldquo;Name&rdquo;</h2>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 class="text-lg font-bold text-slate-900">
+                                    {{ $currentProject ? $currentProject->name : 'No Projects Yet' }}
+                                </h2>
+
+                                @if ($currentProject)
+                                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $currentProject->statusBadgeClasses() }}">
+                                        {{ $currentProject->statusLabel() }}
+                                    </span>
+                                @endif
 
                                 <div class="relative">
                                     <button
@@ -154,7 +162,7 @@
                                         aria-expanded="false"
                                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
                                     >
-                                        <span>View Other Projects</span>
+                                        <span>View Other Projects ({{ $projects->count() }})</span>
                                         <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                         </svg>
@@ -162,39 +170,92 @@
                                     <div
                                         id="manager-change-project-menu"
                                         data-dropdown-menu
-                                        class="hidden absolute left-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 shadow-lg z-30"
+                                        class="hidden absolute left-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-lg z-30"
                                     >
-                                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Projects</p>
-                                        <p class="mt-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                                            Projects created under this team will appear here.
+                                        <p class="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                            Projects ({{ $projects->count() }})
                                         </p>
+                                        @forelse ($projects as $projectOption)
+                                            <a
+                                                href="{{ route('teams.projects.show', ['team' => $currentTeam, 'project' => $projectOption]) }}"
+                                                class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition {{ $currentProject && $currentProject->id === $projectOption->id ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-100' }}"
+                                            >
+                                                <span class="truncate">{{ $projectOption->name }}</span>
+                                                <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold {{ $projectOption->statusBadgeClasses() }}">
+                                                    {{ $projectOption->statusLabel() }}
+                                                </span>
+                                            </a>
+                                        @empty
+                                            <p class="mx-1 mb-1 mt-1 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
+                                                Projects created under this team will appear here.
+                                            </p>
+                                        @endforelse
                                     </div>
                                 </div>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    data-coming-soon="Project Settings"
-                                    data-coming-soon-desc="Change the team assigned to this project or delete the project."
-                                    data-coming-soon-back="Back to Team"
-                                    class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
-                                >
-                                    Project Settings
-                                </button>
-                                <button
-                                    type="button"
-                                    data-coming-soon="Create New Project"
-                                    data-coming-soon-desc="Create a new project under the current team so multiple projects can be managed simultaneously."
-                                    data-coming-soon-back="Back to Team"
-                                    class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 cursor-pointer"
+                                @if ($currentProject)
+                                    <a
+                                        href="{{ route('teams.projects.settings', ['team' => $currentTeam, 'project' => $currentProject]) }}"
+                                        class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        Project Settings
+                                    </a>
+                                @else
+                                    <span class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-400">
+                                        Project Settings
+                                    </span>
+                                @endif
+                                <a
+                                    href="{{ route('teams.projects.create', $currentTeam) }}"
+                                    class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
                                 >
                                     Create new project
-                                </button>
+                                </a>
                             </div>
                         </div>
 
-                        @include('teams.partials.board-preview')
+                        @if ($projects->count() > 1)
+                            <div class="mt-4 flex flex-wrap items-center gap-2">
+                                @foreach ($projects as $projectTab)
+                                    <a
+                                        href="{{ route('teams.projects.show', ['team' => $currentTeam, 'project' => $projectTab]) }}"
+                                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition {{ $currentProject && $currentProject->id === $projectTab->id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+                                    >
+                                        <span>{{ $projectTab->name }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if (! $currentProject)
+                            <div class="mt-5 flex min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+                                <p class="text-sm font-semibold text-slate-700">No projects under {{ $currentTeam->name }} yet</p>
+                                <p class="mt-1 max-w-sm text-xs text-slate-500">
+                                    Create your first project to organize workstreams and assign team members.
+                                </p>
+                                <a
+                                    href="{{ route('teams.projects.create', $currentTeam) }}"
+                                    class="mt-4 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-500"
+                                >
+                                    + Create new project
+                                </a>
+                            </div>
+                        @else
+                            @if ($currentProject->description || $currentProject->deadline)
+                                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                                    <p class="min-w-0 flex-1">{{ $currentProject->description ?: 'No project description yet.' }}</p>
+                                    @if ($currentProject->deadline)
+                                        <span class="shrink-0 rounded-full bg-white px-2.5 py-0.5 font-semibold text-slate-700 border border-slate-200">
+                                            Due {{ $currentProject->deadline->format('M j, Y') }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @include('teams.partials.board-preview')
+                        @endif
                     </section>
 
                     {{-- Action Buttons Below Project Box --}}

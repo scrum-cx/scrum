@@ -66,6 +66,8 @@ class TeamMemberController extends Controller
         }
 
         $memberName = $member->user->name;
+        $memberUserId = $member->user_id;
+        $team->projects()->each(fn ($project) => $project->members()->detach($memberUserId));
         $member->delete();
 
         return back()->with('status', "Removed {$memberName} from the team.");
@@ -88,11 +90,13 @@ class TeamMemberController extends Controller
         $teamName = $team->name;
         $teamId = $team->id;
 
+        $team->projects()->each(fn ($project) => $project->members()->detach($user->id));
         $membership->delete();
 
         if ((int) session('active_team_id') === (int) $teamId) {
             session()->forget('active_team_id');
         }
+        session()->forget("active_project_team_{$teamId}");
 
         return redirect()
             ->route('teams.index')

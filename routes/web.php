@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
@@ -53,6 +54,14 @@ Route::middleware('auth')->group(function () {
     Route::patch('/teams/{team}/members/{member}/role', [TeamMemberController::class, 'updateRole'])->name('teams.members.role');
     Route::delete('/teams/{team}/members/{member}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
     Route::post('/teams/{team}/leave', [TeamMemberController::class, 'leave'])->name('teams.leave');
+
+    // Projects under a team
+    Route::get('/teams/{team}/projects/create', [ProjectController::class, 'create'])->name('teams.projects.create');
+    Route::post('/teams/{team}/projects', [ProjectController::class, 'store'])->name('teams.projects.store');
+    Route::get('/teams/{team}/projects/{project}', [ProjectController::class, 'show'])->name('teams.projects.show');
+    Route::get('/teams/{team}/projects/{project}/settings', [ProjectController::class, 'settings'])->name('teams.projects.settings');
+    Route::put('/teams/{team}/projects/{project}', [ProjectController::class, 'update'])->name('teams.projects.update');
+    Route::delete('/teams/{team}/projects/{project}', [ProjectController::class, 'destroy'])->name('teams.projects.destroy');
 
     // Direct invite link URL
     Route::get('/invites/{token}', [TeamInviteController::class, 'showByToken'])->name('invites.show');
