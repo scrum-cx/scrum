@@ -83,16 +83,16 @@
                     </div>
                 @else
                     <div class="rounded-lg border border-slate-200 p-3">
-                        <p class="text-[11px] font-semibold uppercase text-slate-500">Assigned</p>
-                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['assigned_projects'] }}</p>
+                        <p class="text-[11px] font-semibold uppercase text-slate-500">Tasks This Week</p>
+                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['tasks_this_week'] }}</p>
                     </div>
                     <div class="rounded-lg border border-slate-200 p-3">
-                        <p class="text-[11px] font-semibold uppercase text-slate-500">Active</p>
-                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['active_projects'] }}</p>
+                        <p class="text-[11px] font-semibold uppercase text-slate-500">Done / Left</p>
+                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['tasks_done'] }} / {{ $report['kpis']['tasks_remaining'] }}</p>
                     </div>
                     <div class="rounded-lg border border-slate-200 p-3">
-                        <p class="text-[11px] font-semibold uppercase text-slate-500">Completed</p>
-                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['completed_projects'] }}</p>
+                        <p class="text-[11px] font-semibold uppercase text-slate-500">Overdue Tasks</p>
+                        <p class="mt-1 text-xl font-bold">{{ $report['kpis']['tasks_overdue'] }}</p>
                     </div>
                     <div class="rounded-lg border border-slate-200 p-3">
                         <p class="text-[11px] font-semibold uppercase text-slate-500">Workload</p>

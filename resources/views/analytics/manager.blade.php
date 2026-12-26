@@ -79,9 +79,9 @@
                 </div>
             </div>
 
-            @if (! $report['has_task_data'])
-                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                    <strong>Project &amp; Membership Mode:</strong> Tasks haven&rsquo;t been added yet, so activity and workload metrics currently reflect live team memberships, project assignments, and deadlines. Task-completion velocity will connect automatically once the Tasks feature is implemented.
+            @if ($report['has_task_data'])
+                <div class="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs text-teal-900">
+                    <strong>Live Task Metrics Active:</strong> Showing {{ $kpis['tasks_done'] }} completed, {{ $kpis['tasks_remaining'] }} remaining, and {{ $kpis['tasks_overdue'] }} overdue task(s) across {{ $team->name }}.
                 </div>
             @endif
         </section>
@@ -185,6 +185,7 @@
                             <th class="pb-3 pr-4">Role</th>
                             <th class="pb-3 pr-4">Status</th>
                             <th class="pb-3 pr-4">Workload</th>
+                            <th class="pb-3 pr-4">Tasks (Done / Left)</th>
                             <th class="pb-3 pr-4">Projects (Active / Done / Overdue)</th>
                             <th class="pb-3">Notes</th>
                         </tr>
@@ -223,6 +224,9 @@
                                         </div>
                                         <span class="text-xs font-semibold text-slate-700">{{ $row['workload_level'] }}</span>
                                     </div>
+                                </td>
+                                <td class="py-3 pr-4 text-xs font-semibold text-slate-700">
+                                    {{ $row['tasks_completed'] }} / {{ $row['tasks_remaining'] }}
                                 </td>
                                 <td class="py-3 pr-4 text-xs font-semibold text-slate-700">
                                     {{ $row['active_projects'] }} / {{ $row['completed_projects'] }} /

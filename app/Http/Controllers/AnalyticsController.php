@@ -74,7 +74,7 @@ class AnalyticsController extends Controller
                 fputcsv($out, []);
 
                 fputcsv($out, ['MEMBER HEALTH & WORKLOAD']);
-                fputcsv($out, ['Name', 'Email', 'Role', 'Status', 'Workload', 'Assigned Projects', 'Active Projects', 'Completed Projects', 'Overdue Projects', 'Reason']);
+                fputcsv($out, ['Name', 'Email', 'Role', 'Status', 'Workload', 'Tasks Done', 'Tasks Left', 'Assigned Projects', 'Active Projects', 'Completed Projects', 'Overdue Projects', 'Reason']);
                 foreach ($report['member_rows'] as $row) {
                     fputcsv($out, [
                         $row['user']->name,
@@ -82,6 +82,8 @@ class AnalyticsController extends Controller
                         $row['role'],
                         ucfirst(str_replace('_', ' ', $row['health_status'])),
                         $row['workload_level'],
+                        $row['tasks_completed'],
+                        $row['tasks_remaining'],
                         $row['assigned_projects'],
                         $row['active_projects'],
                         $row['completed_projects'],
@@ -143,11 +145,26 @@ class AnalyticsController extends Controller
             }
 
             fputcsv($out, []);
-            fputcsv($out, ['WEEKLY ACTIVITY TREND']);
-            fputcsv($out, ['Week Starting', 'Projects Created', 'Projects Completed', 'Total Activity']);
+            fputcsv($out, ['MY TASKS (ALL TEAMS & PROJECTS)']);
+            fputcsv($out, ['Task', 'Team', 'Project', 'Status', 'Priority', 'Due Date']);
+            foreach ($report['all_my_tasks'] as $task) {
+                fputcsv($out, [
+                    $task->title,
+                    $task->team?->name ?? '',
+                    $task->project?->name ?? '',
+                    $task->statusLabel(),
+                    $task->priorityLabel(),
+                    $task->due_date?->format('Y-m-d') ?? 'No deadline',
+                ]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['WEEKLY CONTRIBUTION TREND']);
+            fputcsv($out, ['Week Starting', 'Tasks Completed', 'Projects Created', 'Projects Completed', 'Total Activity']);
             foreach ($report['trend'] as $bucket) {
                 fputcsv($out, [
                     $bucket['start'],
+                    $bucket['tasks_completed'],
                     $bucket['projects_created'],
                     $bucket['projects_completed'],
                     $bucket['total_activity'],

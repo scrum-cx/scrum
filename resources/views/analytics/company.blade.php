@@ -82,9 +82,9 @@
                 </div>
             </div>
 
-            @if (! $report['has_task_data'])
-                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                    <strong>Project &amp; Membership Mode:</strong> Tasks haven&rsquo;t been added yet, so company-wide health and workload trends currently use live team memberships, project assignments, and deadlines. Task metrics will plug in automatically once Feature #5 (Tasks) is added.
+            @if ($report['has_task_data'])
+                <div class="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs text-teal-900">
+                    <strong>Live Task Metrics Active:</strong> {{ $kpis['tasks_done'] }} completed, {{ $kpis['tasks_remaining'] }} remaining, and {{ $kpis['tasks_overdue'] }} overdue task(s) across all managed teams.
                 </div>
             @endif
         </section>

@@ -27,16 +27,19 @@
         </span>
     </div>
 
-    {{-- Stacked Vertical Bar Chart (Pure CSS/HTML, works 100% offline & prints cleanly) --}}
     <div class="mt-6">
         <div class="grid grid-cols-8 items-end gap-2 sm:gap-4 h-44 border-b border-slate-200 px-1 pb-1">
             @foreach ($trend as $bucket)
                 @php
+                    $tasksH = (int) round((($bucket['tasks_completed'] ?? 0) / $maxValue) * 100);
                     $createdH = (int) round(($bucket['projects_created'] / $maxValue) * 100);
                     $completedH = (int) round(($bucket['projects_completed'] / $maxValue) * 100);
                     $joinedH = (int) round(($bucket['members_joined'] / $maxValue) * 100);
                 @endphp
-                <div class="flex h-full flex-col items-center justify-end group" title="{{ $bucket['label'] }}: {{ $bucket['projects_created'] }} created, {{ $bucket['projects_completed'] }} completed, {{ $bucket['members_joined'] }} joined">
+                <div
+                    class="flex h-full flex-col items-center justify-end"
+                    title="{{ $bucket['label'] }}: {{ $bucket['tasks_completed'] ?? 0 }} tasks done, {{ $bucket['projects_created'] }} projects created, {{ $bucket['projects_completed'] }} completed, {{ $bucket['members_joined'] }} joined"
+                >
                     <span class="mb-1 text-[11px] font-semibold text-slate-500">
                         {{ $bucket['total_activity'] > 0 ? $bucket['total_activity'] : '' }}
                     </span>
@@ -44,6 +47,9 @@
                         @if ($bucket['total_activity'] === 0)
                             <div class="h-[2px] w-full bg-slate-200"></div>
                         @else
+                            @if (($bucket['tasks_completed'] ?? 0) > 0)
+                                <div class="w-full bg-sky-500 transition-all" style="height: {{ max(6, $tasksH) }}%"></div>
+                            @endif
                             @if ($bucket['members_joined'] > 0)
                                 <div class="w-full bg-indigo-400 transition-all" style="height: {{ max(6, $joinedH) }}%"></div>
                             @endif
@@ -66,6 +72,10 @@
         </div>
 
         <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-xs bg-sky-500"></span>
+                <span>Tasks Completed</span>
+            </span>
             <span class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-xs bg-teal-600"></span>
                 <span>Projects Created</span>

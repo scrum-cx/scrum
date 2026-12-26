@@ -220,12 +220,31 @@ class TeamController extends Controller
 
         $view = $user->isManager() ? 'teams.manager' : 'teams.member';
 
+        $projectTasks = collect();
+        $assignableMembers = collect();
+
+        if ($currentProject) {
+            $projectTasks = $currentProject->tasks()
+                ->with(['assignee:id,name,email'])
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('due_date')
+                ->latest()
+                ->get();
+
+            $assignableMembers = $currentProject->members()
+                ->select('users.id', 'users.name', 'users.email')
+                ->orderBy('users.name')
+                ->get();
+        }
+
         return view($view, [
             'user' => $user,
             'teams' => $teams,
             'currentTeam' => $currentTeam,
             'projects' => $projects,
             'currentProject' => $currentProject,
+            'projectTasks' => $projectTasks,
+            'assignableMembers' => $assignableMembers,
         ]);
     }
 

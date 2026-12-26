@@ -125,7 +125,7 @@ class AnalyticsDashboardTest extends TestCase
         $this->actingAs($member)
             ->get(route('teams.analytics.index', $team))
             ->assertOk()
-            ->assertSee('My Progress &amp; Workload', false)
+            ->assertSee('My Tasks, Deadlines &amp; Contribution', false)
             ->assertSee('Assigned App')
             ->assertDontSee('Manager Only Project')
             ->assertDontSee('Company-Wide Overview');

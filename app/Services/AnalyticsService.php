@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,6 @@ class AnalyticsService
 {
     /**
      * Whether the tasks table is available for live task-completion analytics.
-     * Automatically lights up once Feature #5 (Tasks) is added.
      */
     public function hasTaskData(): bool
     {
@@ -29,6 +29,7 @@ class AnalyticsService
     {
         $today = Carbon::today();
         $dueSoonLimit = $today->copy()->addDays(7);
+        $hasTaskData = $this->hasTaskData();
 
         $memberships = $team->memberships()
             ->with('user')
@@ -41,8 +42,13 @@ class AnalyticsService
             ->latest()
             ->get();
 
+        $teamTasks = $hasTaskData
+            ? $team->tasks()->with(['project:id,name', 'assignee:id,name'])->get()
+            : collect();
+
         $projectCounts = $this->summarizeProjects($projects, $today, $dueSoonLimit);
-        $memberRows = $this->buildMemberRows($team, $memberships, $projects, $today);
+        $taskCounts = $this->summarizeTasks($teamTasks, $today);
+        $memberRows = $this->buildMemberRows($team, $memberships, $projects, $teamTasks, $today, $hasTaskData);
 
         $nonOwnerRows = $memberRows->where('is_owner', false);
         $inactiveAlerts = $nonOwnerRows->whereIn('health_status', ['inactive', 'less_active'])->values();
@@ -55,14 +61,14 @@ class AnalyticsService
         $projectHealthRatio = $this->computeOnTimeProjectRatio($projectCounts);
         $healthScore = (int) round(($memberHealthRatio * 0.5 + $projectHealthRatio * 0.5) * 100);
 
-        $trend = $this->buildWeeklyTrend($memberships, $projects, 8);
+        $trend = $this->buildWeeklyTrend($memberships, $projects, $teamTasks, 8);
         $trendComparison = $this->compareTrendWindows($trend);
 
         $projectRows = $projects->map(fn (Project $project) => $this->formatProjectRow($project, $team, $today, $dueSoonLimit));
 
         return [
             'scope' => 'team',
-            'has_task_data' => $this->hasTaskData(),
+            'has_task_data' => $hasTaskData,
             'generated_at' => now(),
             'team' => $team,
             'manager' => $manager,
@@ -79,8 +85,14 @@ class AnalyticsService
                 'archived_projects' => $projectCounts['archived'],
                 'overdue_projects' => $projectCounts['overdue'],
                 'due_soon_projects' => $projectCounts['due_soon'],
+                'tasks_total' => $taskCounts['total'],
+                'tasks_done' => $taskCounts['done'],
+                'tasks_remaining' => $taskCounts['remaining'],
+                'tasks_overdue' => $taskCounts['overdue'],
+                'tasks_completed_this_week' => $taskCounts['completed_this_week'],
             ],
             'project_counts' => $projectCounts,
+            'task_counts' => $taskCounts,
             'member_rows' => $memberRows->values(),
             'inactive_alerts' => $inactiveAlerts,
             'project_rows' => $projectRows->values(),
@@ -98,6 +110,7 @@ class AnalyticsService
     {
         $today = Carbon::today();
         $dueSoonLimit = $today->copy()->addDays(7);
+        $hasTaskData = $this->hasTaskData();
 
         $teams = $manager->createdTeams()
             ->with([
@@ -107,10 +120,16 @@ class AnalyticsService
             ->latest()
             ->get();
 
+        $teamIds = $teams->pluck('id')->all();
+        $allTasks = ($hasTaskData && ! empty($teamIds))
+            ? Task::whereIn('team_id', $teamIds)->get()
+            : collect();
+
         $allMemberships = $teams->flatMap(fn (Team $team) => $team->memberships);
         $allProjects = $teams->flatMap(fn (Team $team) => $team->projects);
 
         $projectCounts = $this->summarizeProjects($allProjects, $today, $dueSoonLimit);
+        $taskCounts = $this->summarizeTasks($allTasks, $today);
         $uniqueMemberIds = $allMemberships->pluck('user_id')->unique()->values();
 
         $teamSummaries = collect();
@@ -118,8 +137,10 @@ class AnalyticsService
         $companyProjectRows = collect();
 
         foreach ($teams as $team) {
-            $memberRows = $this->buildMemberRows($team, $team->memberships, $team->projects, $today);
+            $teamTasks = $allTasks->where('team_id', $team->id);
+            $memberRows = $this->buildMemberRows($team, $team->memberships, $team->projects, $teamTasks, $today, $hasTaskData);
             $teamProjectCounts = $this->summarizeProjects($team->projects, $today, $dueSoonLimit);
+            $teamTaskCounts = $this->summarizeTasks($teamTasks, $today);
             $alerts = $memberRows->where('is_owner', false)->whereIn('health_status', ['inactive', 'less_active'])->values();
 
             $activeMembers = $memberRows->where('health_status', 'active')->count();
@@ -137,6 +158,8 @@ class AnalyticsService
                 'active_projects' => $teamProjectCounts['active'],
                 'completed_projects' => $teamProjectCounts['completed'],
                 'overdue_projects' => $teamProjectCounts['overdue'],
+                'tasks_done' => $teamTaskCounts['done'],
+                'tasks_remaining' => $teamTaskCounts['remaining'],
                 'health_score' => $teamScore,
                 'health_label' => $this->healthLabel($teamScore),
                 'health_badge' => $this->healthBadgeClasses($teamScore),
@@ -161,15 +184,14 @@ class AnalyticsService
             ? 0
             : (int) round(($companyMemberRatio * 0.5 + $companyProjectRatio * 0.5) * 100);
 
-        $trend = $this->buildWeeklyTrend($allMemberships, $allProjects, 8);
+        $trend = $this->buildWeeklyTrend($allMemberships, $allProjects, $allTasks, 8);
         $trendComparison = $this->compareTrendWindows($trend);
 
-        // Cross-team workload per unique user across all owned teams
-        $workloadRows = $this->buildCompanyWorkloadRows($allMemberships, $allProjects, $today);
+        $workloadRows = $this->buildCompanyWorkloadRows($allMemberships, $allProjects, $allTasks, $today);
 
         return [
             'scope' => 'company',
-            'has_task_data' => $this->hasTaskData(),
+            'has_task_data' => $hasTaskData,
             'generated_at' => now(),
             'manager' => $manager,
             'teams' => $teams,
@@ -187,8 +209,13 @@ class AnalyticsService
                 'archived_projects' => $projectCounts['archived'],
                 'overdue_projects' => $projectCounts['overdue'],
                 'due_soon_projects' => $projectCounts['due_soon'],
+                'tasks_total' => $taskCounts['total'],
+                'tasks_done' => $taskCounts['done'],
+                'tasks_remaining' => $taskCounts['remaining'],
+                'tasks_overdue' => $taskCounts['overdue'],
             ],
             'project_counts' => $projectCounts,
+            'task_counts' => $taskCounts,
             'team_summaries' => $teamSummaries->sortBy('health_score')->values(),
             'inactive_alerts' => $companyInactiveAlerts->values(),
             'workload_rows' => $workloadRows->values(),
@@ -199,7 +226,8 @@ class AnalyticsService
     }
 
     /**
-     * Build personal analytics scoped to a single member within a team (plus cross-team summary).
+     * Build the Employee Personal Dashboard (Feature #5) for a member.
+     * Combines current-team context with tasks and upcoming deadlines across ALL projects.
      *
      * @return array<string, mixed>
      */
@@ -207,6 +235,9 @@ class AnalyticsService
     {
         $today = Carbon::today();
         $dueSoonLimit = $today->copy()->addDays(7);
+        $weekStart = Carbon::now()->startOfWeek()->startOfDay();
+        $weekEnd = Carbon::now()->endOfWeek()->endOfDay();
+        $hasTaskData = $this->hasTaskData();
 
         $membership = $team->memberships()
             ->where('user_id', $member->id)
@@ -219,18 +250,49 @@ class AnalyticsService
             ->get();
 
         $projectCounts = $this->summarizeProjects($assignedProjects, $today, $dueSoonLimit);
-        $allJoinedTeamsCount = $member->joinedTeams()->count();
+        $allJoinedTeams = $member->joinedTeams()->orderBy('teams.name')->get();
         $allAssignedProjectsCount = $member->projects()->count();
 
-        $workloadLevel = $this->workloadLevel($projectCounts['active']);
-        $trend = $this->buildWeeklyTrend(collect($membership ? [$membership] : []), $assignedProjects, 8);
+        // All tasks assigned to this member across ALL teams & projects they belong to
+        $allMyTasks = $hasTaskData
+            ? Task::where('assigned_to', $member->id)
+                ->whereIn('team_id', $allJoinedTeams->pluck('id')->all())
+                ->with(['team:id,name', 'project:id,name', 'assignee:id,name'])
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('due_date')
+                ->latest()
+                ->get()
+            : collect();
+
+        $taskCounts = $this->summarizeTasks($allMyTasks, $today);
+
+        $myTasksThisWeek = $allMyTasks
+            ->filter(fn (Task $task) => $task->due_date && $task->due_date->betweenIncluded($weekStart, $weekEnd))
+            ->values();
+
+        $upcomingDeadlines = $allMyTasks
+            ->filter(fn (Task $task) => $task->status !== Task::STATUS_DONE && $task->due_date !== null)
+            ->sortBy('due_date')
+            ->values();
+
+        $personalBoard = [
+            Task::STATUS_TODO => $allMyTasks->where('status', Task::STATUS_TODO)->values(),
+            Task::STATUS_DOING => $allMyTasks->where('status', Task::STATUS_DOING)->values(),
+            Task::STATUS_DONE => $allMyTasks->where('status', Task::STATUS_DONE)->values(),
+        ];
+
+        $workloadLevel = $hasTaskData
+            ? $this->workloadLevelFromTasks($taskCounts['remaining'])
+            : $this->workloadLevel($projectCounts['active']);
+
+        $trend = $this->buildWeeklyTrend(collect(), $assignedProjects, $allMyTasks, 8);
         $trendComparison = $this->compareTrendWindows($trend);
 
         $projectRows = $assignedProjects->map(fn (Project $project) => $this->formatProjectRow($project, $team, $today, $dueSoonLimit));
 
         return [
             'scope' => 'member',
-            'has_task_data' => $this->hasTaskData(),
+            'has_task_data' => $hasTaskData,
             'generated_at' => now(),
             'team' => $team,
             'member' => $member,
@@ -243,11 +305,25 @@ class AnalyticsService
                 'archived_projects' => $projectCounts['archived'],
                 'overdue_projects' => $projectCounts['overdue'],
                 'due_soon_projects' => $projectCounts['due_soon'],
-                'joined_teams_total' => $allJoinedTeamsCount,
+                'joined_teams_total' => $allJoinedTeams->count(),
                 'assigned_projects_total' => $allAssignedProjectsCount,
                 'workload_level' => $workloadLevel,
+                'tasks_total' => $taskCounts['total'],
+                'tasks_todo' => $taskCounts['todo'],
+                'tasks_doing' => $taskCounts['doing'],
+                'tasks_done' => $taskCounts['done'],
+                'tasks_remaining' => $taskCounts['remaining'],
+                'tasks_overdue' => $taskCounts['overdue'],
+                'tasks_this_week' => $myTasksThisWeek->count(),
+                'tasks_completed_this_week' => $taskCounts['completed_this_week'],
+                'upcoming_deadlines_count' => $upcomingDeadlines->count(),
             ],
             'project_counts' => $projectCounts,
+            'task_counts' => $taskCounts,
+            'my_tasks_this_week' => $myTasksThisWeek,
+            'upcoming_deadlines' => $upcomingDeadlines,
+            'personal_board' => $personalBoard,
+            'all_my_tasks' => $allMyTasks,
             'project_rows' => $projectRows->values(),
             'trend' => $trend,
             'trend_comparison' => $trendComparison,
@@ -273,13 +349,52 @@ class AnalyticsService
     }
 
     /**
+     * @param  Collection<int, Task>  $tasks
+     * @return array<string, int>
+     */
+    private function summarizeTasks(Collection $tasks, Carbon $today): array
+    {
+        $weekStart = Carbon::now()->startOfWeek()->startOfDay();
+        $weekEnd = Carbon::now()->endOfWeek()->endOfDay();
+
+        $todo = $tasks->where('status', Task::STATUS_TODO)->count();
+        $doing = $tasks->where('status', Task::STATUS_DOING)->count();
+        $done = $tasks->where('status', Task::STATUS_DONE)->count();
+
+        $overdue = $tasks->filter(
+            fn (Task $t) => $t->status !== Task::STATUS_DONE && $t->due_date && $t->due_date->lt($today)
+        )->count();
+
+        $completedThisWeek = $tasks->filter(
+            fn (Task $t) => $t->status === Task::STATUS_DONE && $t->completed_at && $t->completed_at->betweenIncluded($weekStart, $weekEnd)
+        )->count();
+
+        return [
+            'total' => $tasks->count(),
+            'todo' => $todo,
+            'doing' => $doing,
+            'done' => $done,
+            'remaining' => $todo + $doing,
+            'overdue' => $overdue,
+            'completed_this_week' => $completedThisWeek,
+        ];
+    }
+
+    /**
      * @param  Collection<int, \App\Models\TeamMember>  $memberships
      * @param  Collection<int, Project>  $projects
+     * @param  Collection<int, Task>  $teamTasks
      * @return Collection<int, array<string, mixed>>
      */
-    private function buildMemberRows(Team $team, Collection $memberships, Collection $projects, Carbon $today): Collection
-    {
-        return $memberships->map(function ($membership) use ($team, $projects, $today) {
+    private function buildMemberRows(
+        Team $team,
+        Collection $memberships,
+        Collection $projects,
+        Collection $teamTasks,
+        Carbon $today,
+        bool $hasTaskData
+    ): Collection {
+        return $memberships->map(function ($membership) use ($team, $projects, $teamTasks, $today, $hasTaskData) {
             $memberUser = $membership->user;
             $isOwner = (int) $memberUser->id === (int) $team->created_by;
 
@@ -294,25 +409,36 @@ class AnalyticsService
                 ->filter(fn (Project $p) => $p->deadline && $p->deadline->lt($today))
                 ->count();
 
+            $memberTasks = $hasTaskData
+                ? $teamTasks->where('assigned_to', $memberUser->id)
+                : collect();
+
+            $tasksAssigned = $memberTasks->count();
+            $tasksCompleted = $memberTasks->where('status', Task::STATUS_DONE)->count();
+            $tasksRemaining = $tasksAssigned - $tasksCompleted;
+
             $joinedAt = $membership->joined_at ?? $membership->created_at;
             $daysSinceJoin = $joinedAt ? (int) $joinedAt->diffInDays(now()) : 0;
 
             if ($isOwner) {
                 $healthStatus = 'active';
                 $healthReason = 'Team owner managing workspace';
-            } elseif ($assignedProjects->count() === 0) {
+            } elseif ($assignedProjects->count() === 0 && $tasksAssigned === 0) {
                 $healthStatus = $daysSinceJoin >= 7 ? 'inactive' : 'less_active';
                 $healthReason = $daysSinceJoin >= 7
                     ? "Joined {$daysSinceJoin} days ago with no assigned projects"
-                    : 'No assigned projects yet';
-            } elseif ($activeCount === 0 && $completedCount === 0) {
+                    : 'No assigned projects or tasks yet';
+            } elseif ($hasTaskData && $tasksAssigned > 0 && $tasksCompleted === 0 && $daysSinceJoin >= 7) {
+                $healthStatus = 'less_active';
+                $healthReason = "{$tasksRemaining} assigned task(s), none completed yet";
+            } elseif ($activeCount === 0 && $completedCount === 0 && $tasksAssigned === 0) {
                 $healthStatus = 'less_active';
                 $healthReason = 'Only assigned to archived projects';
             } else {
                 $healthStatus = 'active';
-                $healthReason = $overdueCount > 0
-                    ? "Active ({$overdueCount} overdue deadline)"
-                    : 'Actively assigned to team projects';
+                $healthReason = $hasTaskData && $tasksAssigned > 0
+                    ? "Completed {$tasksCompleted} of {$tasksAssigned} assigned task(s)"
+                    : ($overdueCount > 0 ? "Active ({$overdueCount} overdue deadline)" : 'Actively assigned to team projects');
             }
 
             return [
@@ -326,29 +452,33 @@ class AnalyticsService
                 'active_projects' => $activeCount,
                 'completed_projects' => $completedCount,
                 'overdue_projects' => $overdueCount,
-                'workload_level' => $this->workloadLevel($activeCount),
+                'workload_level' => $hasTaskData && $tasksAssigned > 0
+                    ? $this->workloadLevelFromTasks($tasksRemaining)
+                    : $this->workloadLevel($activeCount),
                 'health_status' => $healthStatus,
                 'health_reason' => $healthReason,
-                // Task slots ready to wire once Feature #5 (Tasks) is added
-                'tasks_assigned' => null,
-                'tasks_completed' => null,
-                'tasks_remaining' => null,
+                'tasks_assigned' => $tasksAssigned,
+                'tasks_completed' => $tasksCompleted,
+                'tasks_remaining' => $tasksRemaining,
             ];
         });
     }
 
     /**
-     * Aggregate unique users across all manager-owned teams for company-wide workload trends.
-     *
      * @param  Collection<int, \App\Models\TeamMember>  $allMemberships
      * @param  Collection<int, Project>  $allProjects
+     * @param  Collection<int, Task>  $allTasks
      * @return Collection<int, array<string, mixed>>
      */
-    private function buildCompanyWorkloadRows(Collection $allMemberships, Collection $allProjects, Carbon $today): Collection
-    {
+    private function buildCompanyWorkloadRows(
+        Collection $allMemberships,
+        Collection $allProjects,
+        Collection $allTasks,
+        Carbon $today
+    ): Collection {
         return $allMemberships
             ->groupBy('user_id')
-            ->map(function (Collection $userMemberships) use ($allProjects, $today) {
+            ->map(function (Collection $userMemberships) use ($allProjects, $allTasks, $today) {
                 $user = $userMemberships->first()->user;
                 $assigned = $allProjects->filter(
                     fn (Project $project) => $project->members->contains('id', $user->id)
@@ -361,6 +491,9 @@ class AnalyticsService
                     ->filter(fn (Project $p) => $p->deadline && $p->deadline->lt($today))
                     ->count();
 
+                $userTasks = $allTasks->where('assigned_to', $user->id);
+                $tasksRemaining = $userTasks->where('status', '!=', Task::STATUS_DONE)->count();
+
                 return [
                     'user' => $user,
                     'teams_count' => $userMemberships->pluck('team_id')->unique()->count(),
@@ -368,7 +501,10 @@ class AnalyticsService
                     'active_projects' => $activeCount,
                     'completed_projects' => $completedCount,
                     'overdue_projects' => $overdueCount,
-                    'workload_level' => $this->workloadLevel($activeCount),
+                    'tasks_remaining' => $tasksRemaining,
+                    'workload_level' => $userTasks->isNotEmpty()
+                        ? $this->workloadLevelFromTasks($tasksRemaining)
+                        : $this->workloadLevel($activeCount),
                 ];
             })
             ->sortByDesc('active_projects');
@@ -418,9 +554,10 @@ class AnalyticsService
      *
      * @param  Collection<int, \App\Models\TeamMember>  $memberships
      * @param  Collection<int, Project>  $projects
+     * @param  Collection<int, Task>  $tasks
      * @return array<int, array<string, mixed>>
      */
-    private function buildWeeklyTrend(Collection $memberships, Collection $projects, int $weeks): array
+    private function buildWeeklyTrend(Collection $memberships, Collection $projects, Collection $tasks, int $weeks): array
     {
         $currentWeekStart = Carbon::now()->startOfWeek();
         $buckets = [];
@@ -439,6 +576,12 @@ class AnalyticsService
                     && $p->updated_at->betweenIncluded($start, $end)
             )->count();
 
+            $tasksCompleted = $tasks->filter(
+                fn (Task $t) => $t->status === Task::STATUS_DONE
+                    && $t->completed_at
+                    && $t->completed_at->betweenIncluded($start, $end)
+            )->count();
+
             $joinedCount = $memberships->filter(function ($m) use ($start, $end) {
                 $ts = $m->joined_at ?? $m->created_at;
 
@@ -451,8 +594,9 @@ class AnalyticsService
                 'end' => $end->format('Y-m-d'),
                 'projects_created' => $createdCount,
                 'projects_completed' => $completedCount,
+                'tasks_completed' => $tasksCompleted,
                 'members_joined' => $joinedCount,
-                'total_activity' => $createdCount + $completedCount + $joinedCount,
+                'total_activity' => $createdCount + $completedCount + $tasksCompleted + $joinedCount,
             ];
         }
 
@@ -460,8 +604,6 @@ class AnalyticsService
     }
 
     /**
-     * Compare recent 4 weeks vs. previous 4 weeks of tracked activity.
-     *
      * @param  array<int, array<string, mixed>>  $trend
      * @return array<string, mixed>
      */
@@ -534,6 +676,16 @@ class AnalyticsService
             $activeProjects === 0 => 'Idle',
             $activeProjects <= 2 => 'Balanced',
             $activeProjects <= 4 => 'Busy',
+            default => 'Heavy',
+        };
+    }
+
+    private function workloadLevelFromTasks(int $remainingTasks): string
+    {
+        return match (true) {
+            $remainingTasks === 0 => 'Clear',
+            $remainingTasks <= 3 => 'Balanced',
+            $remainingTasks <= 7 => 'Busy',
             default => 'Heavy',
         };
     }
