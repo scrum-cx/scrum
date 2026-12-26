@@ -1,4 +1,5 @@
 import './bootstrap';
+import './messages';
 
 document.addEventListener('DOMContentLoaded', () => {
     const closeAllDropdowns = (except = null) => {

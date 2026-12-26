@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
@@ -70,6 +71,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('/teams/{team}/projects/{project}/tasks/{task}/status', [TaskController::class, 'updateStatus'])->name('teams.projects.tasks.status');
     Route::put('/teams/{team}/projects/{project}/tasks/{task}', [TaskController::class, 'update'])->name('teams.projects.tasks.update');
     Route::delete('/teams/{team}/projects/{project}/tasks/{task}', [TaskController::class, 'destroy'])->name('teams.projects.tasks.destroy');
+
+    // Communication: Team group chat, DMs, media/files & polls
+    Route::get('/teams/{team}/messages', [MessageController::class, 'index'])->name('teams.messages.index');
+    Route::get('/teams/{team}/messages/feed', [MessageController::class, 'feed'])->name('teams.messages.feed');
+    Route::post('/teams/{team}/messages', [MessageController::class, 'store'])->name('teams.messages.store');
+    Route::get('/teams/{team}/messages/{message}/attachment', [MessageController::class, 'attachment'])->name('teams.messages.attachment');
+    Route::delete('/teams/{team}/messages/{message}', [MessageController::class, 'destroy'])->name('teams.messages.destroy');
+    Route::post('/teams/{team}/polls', [MessageController::class, 'storePoll'])->name('teams.polls.store');
+    Route::post('/teams/{team}/polls/{poll}/vote', [MessageController::class, 'vote'])->name('teams.polls.vote');
 
     // Direct invite link URL
     Route::get('/invites/{token}', [TeamInviteController::class, 'showByToken'])->name('invites.show');

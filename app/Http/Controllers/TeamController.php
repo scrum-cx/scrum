@@ -237,6 +237,31 @@ class TeamController extends Controller
                 ->get();
         }
 
+        $sidebarTeamMessages = collect();
+        $sidebarDmPreviews = collect();
+
+        if ($currentTeam) {
+            $sidebarTeamMessages = $currentTeam->messages()
+                ->whereNull('recipient_id')
+                ->with(['sender:id,name', 'poll'])
+                ->latest('id')
+                ->limit(3)
+                ->get();
+
+            $sidebarDmPreviews = $currentTeam->messages()
+                ->whereNotNull('recipient_id')
+                ->where(function ($query) use ($user): void {
+                    $query->where('recipient_id', $user->id)
+                        ->orWhere('sender_id', $user->id);
+                })
+                ->with(['sender:id,name', 'recipient:id,name', 'poll'])
+                ->latest('id')
+                ->get()
+                ->unique(fn ($msg) => (int) $msg->sender_id === (int) $user->id ? (int) $msg->recipient_id : (int) $msg->sender_id)
+                ->take(3)
+                ->values();
+        }
+
         return view($view, [
             'user' => $user,
             'teams' => $teams,
@@ -245,6 +270,8 @@ class TeamController extends Controller
             'currentProject' => $currentProject,
             'projectTasks' => $projectTasks,
             'assignableMembers' => $assignableMembers,
+            'sidebarTeamMessages' => $sidebarTeamMessages,
+            'sidebarDmPreviews' => $sidebarDmPreviews,
         ]);
     }
 
