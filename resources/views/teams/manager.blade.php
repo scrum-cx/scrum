@@ -279,16 +279,13 @@
                             <p class="mt-1 text-xs text-slate-500">Team health, trends &amp; exports</p>
                         </a>
 
-                        <button
-                            type="button"
-                            data-coming-soon="See others contribution"
-                            data-coming-soon-desc="View what tasks each team member has completed, how many remain, and export the contribution report to PDF."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.contributions.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">See others contribution</p>
                             <p class="mt-1 text-xs text-slate-500">Completed tasks &amp; PDF report</p>
-                        </button>
+                        </a>
 
                         <button
                             type="button"

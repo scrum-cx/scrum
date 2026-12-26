@@ -4,6 +4,7 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
@@ -92,4 +93,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}/analytics', [AnalyticsController::class, 'index'])->name('teams.analytics.index');
     Route::get('/teams/{team}/analytics/export/csv', [AnalyticsController::class, 'exportCsv'])->name('teams.analytics.export.csv');
     Route::get('/teams/{team}/analytics/print', [AnalyticsController::class, 'printView'])->name('teams.analytics.print');
+
+    // Contribution Tracking & Reporting ("See others contribution")
+    Route::get('/teams/{team}/contributions', [ContributionController::class, 'index'])->name('teams.contributions.index');
+    Route::get('/teams/{team}/contributions/print', [ContributionController::class, 'printView'])->name('teams.contributions.print');
 });
