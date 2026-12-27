@@ -239,8 +239,14 @@ class TeamController extends Controller
 
         $sidebarTeamMessages = collect();
         $sidebarDmPreviews = collect();
+        $ongoingMeeting = null;
 
         if ($currentTeam) {
+            $ongoingMeeting = $currentTeam->meetings()
+                ->where('status', 'ongoing')
+                ->latest('started_at')
+                ->first();
+
             $sidebarTeamMessages = $currentTeam->messages()
                 ->whereNull('recipient_id')
                 ->with(['sender:id,name', 'poll'])
@@ -272,6 +278,7 @@ class TeamController extends Controller
             'assignableMembers' => $assignableMembers,
             'sidebarTeamMessages' => $sidebarTeamMessages,
             'sidebarDmPreviews' => $sidebarDmPreviews,
+            'ongoingMeeting' => $ongoingMeeting,
         ]);
     }
 

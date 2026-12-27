@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
@@ -97,4 +98,13 @@ Route::middleware('auth')->group(function () {
     // Contribution Tracking & Reporting ("See others contribution")
     Route::get('/teams/{team}/contributions', [ContributionController::class, 'index'])->name('teams.contributions.index');
     Route::get('/teams/{team}/contributions/print', [ContributionController::class, 'printView'])->name('teams.contributions.print');
+
+    // Meetings: Scheduler, in-app Jitsi audio call & meeting notes
+    Route::get('/teams/{team}/meetings', [MeetingController::class, 'index'])->name('teams.meetings.index');
+    Route::post('/teams/{team}/meetings', [MeetingController::class, 'store'])->name('teams.meetings.store');
+    Route::get('/teams/{team}/meetings/{meeting}', [MeetingController::class, 'show'])->name('teams.meetings.show');
+    Route::post('/teams/{team}/meetings/{meeting}/start', [MeetingController::class, 'start'])->name('teams.meetings.start');
+    Route::post('/teams/{team}/meetings/{meeting}/end', [MeetingController::class, 'end'])->name('teams.meetings.end');
+    Route::patch('/teams/{team}/meetings/{meeting}/notes', [MeetingController::class, 'saveNotes'])->name('teams.meetings.notes');
+    Route::delete('/teams/{team}/meetings/{meeting}', [MeetingController::class, 'destroy'])->name('teams.meetings.destroy');
 });

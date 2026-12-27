@@ -100,6 +100,8 @@
             </div>
         </section>
 
+        @include('teams.partials.ongoing-call-banner')
+
         @if (! $currentTeam)
             <section class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
                 <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
@@ -215,16 +217,23 @@
 
                     {{-- Action Buttons Below Project Box --}}
                     <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                        <button
-                            type="button"
-                            data-coming-soon="Meetings"
-                            data-coming-soon-desc="Schedule a meeting, see if a call is currently ongoing, and join a team call with meeting notes. Includes a Back button to return to the Team page."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.meetings.index', $currentTeam) }}"
+                            class="block rounded-xl border {{ isset($ongoingMeeting) && $ongoingMeeting ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white' }} p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
-                            <p class="text-sm font-bold text-slate-900">Meetings</p>
-                            <p class="mt-1 text-xs text-slate-500">Scheduler, call status &amp; notes</p>
-                        </button>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-sm font-bold text-slate-900">Meetings</p>
+                                @if (isset($ongoingMeeting) && $ongoingMeeting)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        Live
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500">
+                                {{ isset($ongoingMeeting) && $ongoingMeeting ? 'Call ongoing — click to join' : 'Scheduler, audio call & notes' }}
+                            </p>
+                        </a>
 
                         <button
                             type="button"

@@ -82,6 +82,11 @@ class Team extends Model
         return $this->hasMany(Message::class);
     }
 
+    public function meetings(): HasMany
+    {
+        return $this->hasMany(Meeting::class);
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'team_members')
