@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,13 @@ class TaskController extends Controller
             'due_date' => $validated['due_date'] ?? null,
             'completed_at' => $status === Task::STATUS_DONE ? now() : null,
         ]);
+
+        if ($task->assigned_to) {
+            $assignee = User::find($task->assigned_to);
+            if ($assignee) {
+                app(NotificationService::class)->notifyTaskAssigned($task, $assignee, $user);
+            }
+        }
 
         return back()->with('status', "Task \"{$task->title}\" added to {$project->name}.");
     }
@@ -89,6 +97,8 @@ class TaskController extends Controller
             'due_date' => ['nullable', 'date'],
         ]);
 
+        $previousAssigneeId = $task->assigned_to;
+
         $task->fill([
             'title' => trim($validated['title']),
             'description' => isset($validated['description']) ? trim($validated['description']) : null,
@@ -97,6 +107,13 @@ class TaskController extends Controller
             'due_date' => $validated['due_date'] ?? null,
         ]);
         $task->markStatus($validated['status']);
+
+        if ($task->assigned_to && (int) $task->assigned_to !== (int) $previousAssigneeId) {
+            $assignee = User::find($task->assigned_to);
+            if ($assignee) {
+                app(NotificationService::class)->notifyTaskAssigned($task, $assignee, $user);
+            }
+        }
 
         return back()->with('status', "Task \"{$task->title}\" updated.");
     }

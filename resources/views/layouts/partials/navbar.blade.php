@@ -39,26 +39,68 @@
                     type="button"
                     data-dropdown-toggle="navbar-notifications-menu"
                     aria-expanded="false"
-                    class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-neutral-900 hover:text-white cursor-pointer"
+                    class="relative inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-neutral-200 transition hover:bg-neutral-900 hover:text-white cursor-pointer"
                 >
                     <svg class="h-4 w-4 text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                     </svg>
                     <span class="hidden sm:inline">Notification</span>
+                    @if (($navUnreadCount ?? 0) > 0)
+                        <span class="inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {{ $navUnreadCount > 99 ? '99+' : $navUnreadCount }}
+                        </span>
+                    @endif
                 </button>
 
                 <div
                     id="navbar-notifications-menu"
                     data-dropdown-menu
-                    class="hidden absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-4 text-slate-800 shadow-lg"
+                    class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-lg"
                 >
-                    <div class="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-                        <span class="text-sm font-semibold text-slate-900">Notifications</span>
-                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Preview</span>
+                    <div class="mb-2 flex items-center justify-between border-b border-slate-100 px-1 pb-2">
+                        <span class="text-sm font-bold text-slate-900">Notifications</span>
+                        @if (($navUnreadCount ?? 0) > 0)
+                            <form method="POST" action="{{ route('notifications.mark-all-read') }}">
+                                @csrf
+                                <button type="submit" class="text-[11px] font-semibold text-teal-700 hover:text-teal-600 cursor-pointer">
+                                    Mark all read
+                                </button>
+                            </form>
+                        @endif
                     </div>
-                    <p class="py-3 text-xs leading-relaxed text-slate-500">
-                        No deadline alerts yet — upcoming deadline notifications across all teams will appear here.
-                    </p>
+
+                    @if (($navNotifications ?? collect())->isEmpty())
+                        <p class="px-2 py-4 text-center text-xs leading-relaxed text-slate-500">
+                            No deadline alerts yet — upcoming deadlines and collision warnings will appear here.
+                        </p>
+                    @else
+                        <div class="max-h-72 divide-y divide-slate-100 overflow-y-auto">
+                            @foreach ($navNotifications as $navItem)
+                                <a
+                                    href="{{ $navItem->link_url ?: route('notifications.index') }}"
+                                    class="block rounded-lg px-2 py-2.5 transition hover:bg-slate-50 {{ $navItem->isUnread() ? 'bg-teal-50/40' : '' }}"
+                                >
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold {{ $navItem->badgeClasses() }}">
+                                            {{ $navItem->typeLabel() }}
+                                        </span>
+                                        <span class="text-[10px] text-slate-400">{{ $navItem->created_at?->diffForHumans() }}</span>
+                                    </div>
+                                    <p class="mt-1 truncate text-xs font-bold text-slate-900">{{ $navItem->title }}</p>
+                                    <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{{ $navItem->message }}</p>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="mt-2 border-t border-slate-100 pt-2">
+                        <a
+                            href="{{ route('notifications.index') }}"
+                            class="block rounded-lg bg-slate-900 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-slate-800"
+                        >
+                            View all notifications &amp; collisions &rarr;
+                        </a>
+                    </div>
                 </div>
             </div>
 
