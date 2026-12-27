@@ -296,16 +296,13 @@
                             <p class="mt-1 text-xs text-slate-500">Completed tasks &amp; PDF report</p>
                         </a>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Team Folder"
-                            data-coming-soon-desc="Shared workspace folder where team members can upload files with uploader name, date, and version history."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.folder.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Team Folder</p>
                             <p class="mt-1 text-xs text-slate-500">Shared files &amp; versioning</p>
-                        </button>
+                        </a>
 
                         <button
                             type="button"

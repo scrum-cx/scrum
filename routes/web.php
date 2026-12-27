@@ -11,6 +11,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamFolderController;
 use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamMemberController;
 use Illuminate\Support\Facades\Auth;
@@ -107,4 +108,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/meetings/{meeting}/end', [MeetingController::class, 'end'])->name('teams.meetings.end');
     Route::patch('/teams/{team}/meetings/{meeting}/notes', [MeetingController::class, 'saveNotes'])->name('teams.meetings.notes');
     Route::delete('/teams/{team}/meetings/{meeting}', [MeetingController::class, 'destroy'])->name('teams.meetings.destroy');
+
+    // Team Folder: File sharing & versioning
+    Route::get('/teams/{team}/folder', [TeamFolderController::class, 'index'])->name('teams.folder.index');
+    Route::post('/teams/{team}/folder/folders', [TeamFolderController::class, 'storeFolder'])->name('teams.folder.folders.store');
+    Route::delete('/teams/{team}/folder/folders/{folder}', [TeamFolderController::class, 'destroyFolder'])->name('teams.folder.folders.destroy');
+    Route::post('/teams/{team}/folder/files', [TeamFolderController::class, 'storeFile'])->name('teams.folder.files.store');
+    Route::get('/teams/{team}/folder/files/{file}', [TeamFolderController::class, 'showFile'])->name('teams.folder.files.show');
+    Route::post('/teams/{team}/folder/files/{file}/versions', [TeamFolderController::class, 'storeVersion'])->name('teams.folder.files.versions.store');
+    Route::post('/teams/{team}/folder/files/{file}/versions/{version}/restore', [TeamFolderController::class, 'restoreVersion'])->name('teams.folder.files.versions.restore');
+    Route::get('/teams/{team}/folder/files/{file}/versions/{version}/download', [TeamFolderController::class, 'downloadVersion'])->name('teams.folder.files.versions.download');
+    Route::delete('/teams/{team}/folder/files/{file}', [TeamFolderController::class, 'destroyFile'])->name('teams.folder.files.destroy');
 });

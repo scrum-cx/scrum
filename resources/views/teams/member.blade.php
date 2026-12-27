@@ -235,16 +235,13 @@
                             </p>
                         </a>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Team Folder"
-                            data-coming-soon-desc="Upload and browse shared team files showing the uploader's name, upload date, and version history."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.folder.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Team Folder</p>
                             <p class="mt-1 text-xs text-slate-500">Shared files &amp; versioning</p>
-                        </button>
+                        </a>
 
                         <a
                             href="{{ route('teams.analytics.index', $currentTeam) }}"

@@ -87,6 +87,16 @@ class Team extends Model
         return $this->hasMany(Meeting::class);
     }
 
+    public function folders(): HasMany
+    {
+        return $this->hasMany(TeamFolder::class);
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(TeamFile::class);
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'team_members')
