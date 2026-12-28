@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiSummaryController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -44,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::post('/ai-updates/generate', [AiSummaryController::class, 'generate'])->name('ai-updates.generate');
 
     // Notifications & Deadline Collision Warnings
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

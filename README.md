@@ -19,7 +19,7 @@
 * **Real-time (Planned):** Laravel Reverb (local WebSockets)
 * **PDF Export (Planned):** `barryvdh/laravel-dompdf`
 * **In-App Calls (Planned):** Jitsi Meet (`meet.jit.si`)
-* **AI Updates (Planned):** **Google Gemini API** (`gemini-2.5-flash`, free tier via Google AI Studio)
+* **AI Updates (Planned):** **Google Gemini API** (`gemini-3.5-flash-lite`, free tier via Google AI Studio)
 * **Payments (Planned):** **Stripe** (Test Mode)
 
 ## Requirements
@@ -65,7 +65,7 @@
 
 5. **Optional service keys in `.env`:**
    * **Stripe Test Mode:** Set `STRIPE_KEY`, `STRIPE_SECRET`, and `STRIPE_WEBHOOK_SECRET`.
-   * **Gemini API (AI summaries):** Get a free API key from Google AI Studio and set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-2.5-flash`).
+   * **Gemini API (AI summaries):** Get a free API key from Google AI Studio and set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.5-flash-lite`).
    * **Jitsi Meet:** Defaults to `meet.jit.si` via `JITSI_DOMAIN`.
 
 ## Testing
