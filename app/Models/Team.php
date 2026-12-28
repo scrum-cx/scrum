@@ -107,6 +107,11 @@ class Team extends Model
         return $this->hasMany(PeerFeedback::class);
     }
 
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(SupportRequest::class);
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'team_members')

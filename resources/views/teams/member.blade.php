@@ -259,16 +259,13 @@
                             <p class="mt-1 text-xs text-slate-500">Completed tasks &amp; PDF report</p>
                         </a>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Support"
-                            data-coming-soon-desc="Submit support requests to your manager and track solved and unsolved tickets."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.support.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Support</p>
                             <p class="mt-1 text-xs text-slate-500">Send &amp; track issue requests</p>
-                        </button>
+                        </a>
 
                         <a
                             href="{{ route('teams.feedback.index', $currentTeam) }}"

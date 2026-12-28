@@ -304,16 +304,13 @@
                             <p class="mt-1 text-xs text-slate-500">Shared files &amp; versioning</p>
                         </a>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Support"
-                            data-coming-soon-desc="View support requests submitted by team members and mark resolved requests as solved."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.support.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Support</p>
                             <p class="mt-1 text-xs text-slate-500">Manage member issue requests</p>
-                        </button>
+                        </a>
 
                         <a
                             href="{{ route('teams.feedback.index', $currentTeam) }}"

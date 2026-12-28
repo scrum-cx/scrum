@@ -11,6 +11,7 @@ use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\SupportRequestController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamFolderController;
@@ -134,4 +135,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/feedback', [FeedbackController::class, 'storeFeedback'])->name('teams.feedback.store');
     Route::delete('/teams/{team}/feedback/{feedback}', [FeedbackController::class, 'destroyFeedback'])->name('teams.feedback.destroy');
     Route::post('/teams/{team}/check-ins', [FeedbackController::class, 'storeCheckIn'])->name('teams.checkins.store');
+
+    // Support Requests
+    Route::get('/teams/{team}/support', [SupportRequestController::class, 'index'])->name('teams.support.index');
+    Route::post('/teams/{team}/support', [SupportRequestController::class, 'store'])->name('teams.support.store');
+    Route::patch('/teams/{team}/support/{supportRequest}/solve', [SupportRequestController::class, 'solve'])->name('teams.support.solve');
+    Route::patch('/teams/{team}/support/{supportRequest}/reopen', [SupportRequestController::class, 'reopen'])->name('teams.support.reopen');
+    Route::delete('/teams/{team}/support/{supportRequest}', [SupportRequestController::class, 'destroy'])->name('teams.support.destroy');
 });
