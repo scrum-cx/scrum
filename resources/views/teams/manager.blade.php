@@ -315,16 +315,13 @@
                             <p class="mt-1 text-xs text-slate-500">Manage member issue requests</p>
                         </button>
 
-                        <button
-                            type="button"
-                            data-coming-soon="Feedbacks"
-                            data-coming-soon-desc="Select any team member to leave feedback messages and 1–5 star ratings, and review peer feedback across the team."
-                            data-coming-soon-back="Back to Team"
-                            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow cursor-pointer"
+                        <a
+                            href="{{ route('teams.feedback.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
                             <p class="text-sm font-bold text-slate-900">Feedbacks</p>
-                            <p class="mt-1 text-xs text-slate-500">Peer ratings &amp; feedback messages</p>
-                        </button>
+                            <p class="mt-1 text-xs text-slate-500">Check-ins &amp; peer ratings</p>
+                        </a>
                     </section>
                 </div>
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContributionController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MessageController;
@@ -127,4 +128,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/folder/files/{file}/versions/{version}/restore', [TeamFolderController::class, 'restoreVersion'])->name('teams.folder.files.versions.restore');
     Route::get('/teams/{team}/folder/files/{file}/versions/{version}/download', [TeamFolderController::class, 'downloadVersion'])->name('teams.folder.files.versions.download');
     Route::delete('/teams/{team}/folder/files/{file}', [TeamFolderController::class, 'destroyFile'])->name('teams.folder.files.destroy');
+
+    // Check-ins & Peer Feedback
+    Route::get('/teams/{team}/feedback', [FeedbackController::class, 'index'])->name('teams.feedback.index');
+    Route::post('/teams/{team}/feedback', [FeedbackController::class, 'storeFeedback'])->name('teams.feedback.store');
+    Route::delete('/teams/{team}/feedback/{feedback}', [FeedbackController::class, 'destroyFeedback'])->name('teams.feedback.destroy');
+    Route::post('/teams/{team}/check-ins', [FeedbackController::class, 'storeCheckIn'])->name('teams.checkins.store');
 });

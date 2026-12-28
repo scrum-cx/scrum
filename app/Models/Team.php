@@ -97,6 +97,16 @@ class Team extends Model
         return $this->hasMany(TeamFile::class);
     }
 
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(WeeklyCheckIn::class);
+    }
+
+    public function peerFeedback(): HasMany
+    {
+        return $this->hasMany(PeerFeedback::class);
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'team_members')
