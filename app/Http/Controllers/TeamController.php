@@ -55,13 +55,17 @@ class TeamController extends Controller
 
     public function create(Request $request): View
     {
-        abort_unless($request->user()->isManager(), 403);
+        $user = $request->user();
+        abort_unless($user->isManager(), 403);
 
-        $activeTeam = $this->resolveBackTeam($request->user());
+        $activeTeam = $this->resolveBackTeam($user);
+        $ownedTeamsCount = $user->createdTeams()->count();
 
         return view('teams.create', [
-            'user' => $request->user(),
+            'user' => $user,
             'backTeam' => $activeTeam,
+            'ownedTeamsCount' => $ownedTeamsCount,
+            'canCreateTeam' => $user->canCreateTeam($ownedTeamsCount),
         ]);
     }
 
@@ -69,6 +73,12 @@ class TeamController extends Controller
     {
         $user = $request->user();
         abort_unless($user->isManager(), 403);
+
+        if (! $user->canCreateTeam()) {
+            return redirect()
+                ->route('teams.create')
+                ->withErrors(['plan' => 'The Free tier allows only 1 team. Upgrade to the Plus plan under Profile Settings to create more teams.']);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],

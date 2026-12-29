@@ -133,6 +133,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Live preview for profile picture picker
+    document.querySelectorAll('[data-avatar-input]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const previewId = input.getAttribute('data-avatar-preview');
+            const initialsId = input.getAttribute('data-avatar-initials');
+            const filenameId = input.getAttribute('data-avatar-filename');
+
+            const preview = previewId ? document.getElementById(previewId) : null;
+            const initials = initialsId ? document.getElementById(initialsId) : null;
+            const filename = filenameId ? document.getElementById(filenameId) : null;
+
+            if (filename) {
+                filename.textContent = `Selected: ${file.name} — click Save Changes to upload.`;
+            }
+
+            if (preview && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    if (typeof e.target?.result === 'string') {
+                        preview.src = e.target.result;
+                        preview.classList.remove('hidden');
+                        initials?.classList.add('hidden');
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+
     // Client-side filter for Company-Wide Project Health table
     const teamFilter = document.getElementById('analytics-team-filter');
     const healthFilter = document.getElementById('analytics-health-filter');

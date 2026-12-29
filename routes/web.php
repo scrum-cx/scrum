@@ -12,7 +12,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupportRequestController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
@@ -47,6 +49,19 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::post('/ai-updates/generate', [AiSummaryController::class, 'generate'])->name('ai-updates.generate');
+
+    // Profile Settings & Avatar Serving (both Manager and Member)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+    Route::get('/users/{user}/avatar', [ProfileController::class, 'avatar'])->name('users.avatar');
+
+    // Billing & Optional Plus Subscription (Manager only — Stripe Checkout)
+    Route::post('/billing/plus/checkout', [SubscriptionController::class, 'checkout'])->name('billing.checkout');
+    Route::get('/billing/plus/success', [SubscriptionController::class, 'success'])->name('billing.success');
+    Route::get('/billing/plus/cancel', [SubscriptionController::class, 'cancelCheckout'])->name('billing.cancel');
+    Route::delete('/billing/plus', [SubscriptionController::class, 'destroy'])->name('billing.cancel-subscription');
 
     // Notifications & Deadline Collision Warnings
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

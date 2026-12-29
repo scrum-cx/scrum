@@ -39,6 +39,9 @@ return [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'plus_price_id' => env('STRIPE_PLUS_PRICE_ID'),
+        'plus_amount_cents' => (int) env('STRIPE_PLUS_AMOUNT_CENTS', 900),
+        'currency' => strtolower((string) env('STRIPE_CURRENCY', 'usd')),
     ],
 
     'gemini' => [

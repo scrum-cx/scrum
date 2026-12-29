@@ -19,6 +19,12 @@ class User extends Authenticatable
 
     public const ROLE_MEMBER = 'member';
 
+    public const PLAN_FREE = 'free';
+
+    public const PLAN_PLUS = 'plus';
+
+    public const FREE_TEAM_LIMIT = 1;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -52,6 +58,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'subscription_ends_at' => 'datetime',
         ];
     }
 
@@ -68,6 +75,32 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return $this->isManager() ? 'Manager' : 'Member';
+    }
+
+    public function isPlus(): bool
+    {
+        return $this->plan_tier === self::PLAN_PLUS
+            && $this->subscription_status !== 'canceled';
+    }
+
+    public function planLabel(): string
+    {
+        return $this->isPlus() ? 'Plus' : 'Free';
+    }
+
+    public function canCreateTeam(?int $ownedCount = null): bool
+    {
+        if (! $this->isManager()) {
+            return false;
+        }
+
+        if ($this->isPlus()) {
+            return true;
+        }
+
+        $count = $ownedCount ?? $this->createdTeams()->count();
+
+        return $count < self::FREE_TEAM_LIMIT;
     }
 
     public function initials(): string
@@ -118,6 +151,9 @@ class User extends Authenticatable
             return null;
         }
 
-        return asset('storage/' . ltrim($this->avatar_path, '/'));
+        return route('users.avatar', [
+            'user' => $this->id,
+            'v' => $this->updated_at?->timestamp ?? 1,
+        ]);
     }
 }

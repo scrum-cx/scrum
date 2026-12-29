@@ -115,9 +115,17 @@
                     @endphp
                     <div class="flex items-center justify-between gap-3 py-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white {{ $isTeamOwner ? 'bg-indigo-600' : 'bg-teal-600' }}">
-                                {{ $memberUser->initials() }}
-                            </span>
+                            @if ($memberUser->avatarUrl())
+                                <img
+                                    src="{{ $memberUser->avatarUrl() }}"
+                                    alt="{{ $memberUser->name }}"
+                                    class="h-9 w-9 shrink-0 rounded-full object-cover border border-slate-200"
+                                >
+                            @else
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white {{ $isTeamOwner ? 'bg-indigo-600' : 'bg-teal-600' }}">
+                                    {{ $memberUser->initials() }}
+                                </span>
+                            @endif
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-semibold text-slate-900">
                                     {{ $memberUser->name }}
@@ -152,24 +160,27 @@
             </div>
         </section>
 
-        {{-- Get Premium Placeholder (Feature #15 - deferred) --}}
+        {{-- Plus Plan Shortcut (Managed in Profile Settings) --}}
         <section class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-base font-bold text-indigo-950">Get Premium</h2>
+                    <h2 class="text-base font-bold text-indigo-950">
+                        {{ $user->isPlus() ? 'Plus Plan Active' : 'Need More Teams? Upgrade to Plus' }}
+                    </h2>
                     <p class="mt-1 text-xs text-indigo-800">
-                        Unlock more team members and create more teams via Stripe Test Mode.
+                        @if ($user->isPlus())
+                            You can create unlimited teams. Manage or cancel your subscription in Profile Settings.
+                        @else
+                            The Free tier allows 1 team. Subscribe to Plus in Profile Settings to create unlimited teams.
+                        @endif
                     </p>
                 </div>
-                <button
-                    type="button"
-                    data-coming-soon="Get Premium"
-                    data-coming-soon-desc="Lists Premium benefits (More team members, Create more teams) and proceeds to the Stripe Test Mode payment gateway. If subscribed, shows Cancel Subscription instead."
-                    data-coming-soon-back="Back to Team Settings"
-                    class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 cursor-pointer"
+                <a
+                    href="{{ route('profile.edit') }}#billing"
+                    class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
                 >
-                    Get Premium
-                </button>
+                    {{ $user->isPlus() ? 'Manage Plan' : 'Go to Plus Plan' }}
+                </a>
             </div>
         </section>
 
