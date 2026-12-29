@@ -6,10 +6,14 @@
     <div
         id="meeting-room-app"
         data-is-ongoing="{{ $meeting->isOngoing() ? '1' : '0' }}"
-        data-jitsi-domain="{{ $jitsiDomain }}"
-        data-room-name="{{ $meeting->room_name }}"
         data-display-name="{{ $user->name }}"
+        data-user-initials="{{ $user->initials() }}"
         data-notes-url="{{ route('teams.meetings.notes', ['team' => $team, 'meeting' => $meeting]) }}"
+        data-webrtc-join-url="{{ route('teams.meetings.webrtc.join', ['team' => $team, 'meeting' => $meeting]) }}"
+        data-webrtc-signal-url="{{ route('teams.meetings.webrtc.signal', ['team' => $team, 'meeting' => $meeting]) }}"
+        data-webrtc-poll-url="{{ route('teams.meetings.webrtc.poll', ['team' => $team, 'meeting' => $meeting]) }}"
+        data-webrtc-leave-url="{{ route('teams.meetings.webrtc.leave', ['team' => $team, 'meeting' => $meeting]) }}"
+        data-meetings-index-url="{{ route('teams.meetings.index', $team) }}"
         class="space-y-6"
     >
         {{-- Top Bar --}}
@@ -58,12 +62,35 @@
                 </div>
 
                 @if ($meeting->isOngoing())
-                    {{-- Audio-only Jitsi Meet Container --}}
+                    {{-- Built-in WebRTC Audio Call Room --}}
                     <div
-                        id="jitsi-audio-container"
-                        class="flex min-h-[480px] items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-xs text-slate-300"
+                        id="webrtc-audio-container"
+                        class="flex min-h-[420px] flex-col justify-between overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-6"
                     >
-                        Connecting to audio call room...
+                        <div class="flex items-center justify-between gap-2 text-xs text-slate-400">
+                            <span class="inline-flex items-center gap-2 font-semibold text-emerald-400">
+                                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span>WebRTC Audio Room</span>
+                            </span>
+                            <span class="font-mono text-[11px] text-slate-500">{{ $meeting->room_name }}</span>
+                        </div>
+
+                        <div
+                            id="webrtc-participants-grid"
+                            class="my-6 grid flex-1 grid-cols-1 content-center gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                        >
+                            <div class="flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-slate-800/80 px-5 py-6 text-center">
+                                <div class="flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 text-lg font-bold text-white ring-2 ring-slate-700">
+                                    {{ $user->initials() }}
+                                </div>
+                                <p class="mt-3 text-sm font-bold text-white">{{ $user->name }} (You)</p>
+                                <span class="mt-1.5 inline-flex items-center rounded-full bg-slate-700 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                    Connecting...
+                                </span>
+                            </div>
+                        </div>
+
+                        <div id="webrtc-remote-audio" class="hidden" aria-hidden="true"></div>
                     </div>
 
                     <p id="call-status-text" class="mt-3 text-xs text-slate-500 empty:hidden"></p>

@@ -139,13 +139,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/teams/{team}/contributions', [ContributionController::class, 'index'])->name('teams.contributions.index');
         Route::get('/teams/{team}/contributions/print', [ContributionController::class, 'printView'])->name('teams.contributions.print');
 
-        // Meetings: Scheduler, in-app Jitsi audio call & meeting notes
+        // Meetings: Scheduler, built-in WebRTC audio call & meeting notes
         Route::get('/teams/{team}/meetings', [MeetingController::class, 'index'])->name('teams.meetings.index');
         Route::post('/teams/{team}/meetings', [MeetingController::class, 'store'])->name('teams.meetings.store');
         Route::get('/teams/{team}/meetings/{meeting}', [MeetingController::class, 'show'])->name('teams.meetings.show');
         Route::post('/teams/{team}/meetings/{meeting}/start', [MeetingController::class, 'start'])->name('teams.meetings.start');
         Route::post('/teams/{team}/meetings/{meeting}/end', [MeetingController::class, 'end'])->name('teams.meetings.end');
         Route::patch('/teams/{team}/meetings/{meeting}/notes', [MeetingController::class, 'saveNotes'])->name('teams.meetings.notes');
+        Route::post('/teams/{team}/meetings/{meeting}/webrtc/join', [MeetingController::class, 'webrtcJoin'])->name('teams.meetings.webrtc.join');
+        Route::post('/teams/{team}/meetings/{meeting}/webrtc/signal', [MeetingController::class, 'webrtcSignal'])->name('teams.meetings.webrtc.signal');
+        Route::get('/teams/{team}/meetings/{meeting}/webrtc/poll', [MeetingController::class, 'webrtcPoll'])->name('teams.meetings.webrtc.poll');
+        Route::post('/teams/{team}/meetings/{meeting}/webrtc/leave', [MeetingController::class, 'webrtcLeave'])->name('teams.meetings.webrtc.leave');
         Route::delete('/teams/{team}/meetings/{meeting}', [MeetingController::class, 'destroy'])->name('teams.meetings.destroy');
 
         // Team Folder: File sharing & versioning + Google Drive export

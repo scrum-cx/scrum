@@ -145,4 +145,89 @@ class MeetingsTest extends TestCase
         $this->actingAs($manager)->delete(route('teams.meetings.destroy', ['team' => $team, 'meeting' => $meeting]))->assertRedirect();
         $this->assertDatabaseMissing('meetings', ['id' => $meeting->id]);
     }
+
+    public function test_webrtc_signaling_join_offer_answer_poll_mute_leave_and_cleanup(): void
+    {
+        ['alice' => $alice, 'bob' => $bob, 'outsider' => $outsider, 'team' => $team] = $this->seedTeam();
+
+        $meeting = Meeting::create([
+            'team_id' => $team->id,
+            'created_by' => $alice->id,
+            'title' => 'WebRTC Sync',
+            'scheduled_at' => now(),
+            'status' => Meeting::STATUS_ONGOING,
+            'started_at' => now(),
+        ]);
+
+        // Outsider blocked from signaling endpoints
+        $this->actingAs($outsider)
+            ->postJson(route('teams.meetings.webrtc.join', ['team' => $team, 'meeting' => $meeting]), ['peer_id' => 'peer-outsider-1'])
+            ->assertForbidden();
+
+        // Alice & Bob join
+        $this->actingAs($alice)
+            ->postJson(route('teams.meetings.webrtc.join', ['team' => $team, 'meeting' => $meeting]), ['peer_id' => 'peer-alice-0001'])
+            ->assertOk()
+            ->assertJsonPath('status', 'ongoing');
+
+        $this->actingAs($bob)
+            ->postJson(route('teams.meetings.webrtc.join', ['team' => $team, 'meeting' => $meeting]), ['peer_id' => 'peer-bob-000002'])
+            ->assertOk()
+            ->assertJsonCount(2, 'participants');
+
+        // Bob cannot spoof Alice's peer_id
+        $this->actingAs($bob)
+            ->postJson(route('teams.meetings.webrtc.signal', ['team' => $team, 'meeting' => $meeting]), [
+                'from_peer_id' => 'peer-alice-0001',
+                'to_peer_id' => 'peer-bob-000002',
+                'type' => 'offer',
+                'payload' => ['sdp' => 'fake', 'type' => 'offer'],
+            ])
+            ->assertForbidden();
+
+        // Bob sends valid SDP offer to Alice
+        $this->actingAs($bob)
+            ->postJson(route('teams.meetings.webrtc.signal', ['team' => $team, 'meeting' => $meeting]), [
+                'from_peer_id' => 'peer-bob-000002',
+                'to_peer_id' => 'peer-alice-0001',
+                'type' => 'offer',
+                'payload' => ['sdp' => 'v=0 offer', 'type' => 'offer'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('sent', true);
+
+        // Alice polls, receives Bob's offer, updates mute state
+        $poll = $this->actingAs($alice)
+            ->getJson(route('teams.meetings.webrtc.poll', [
+                'team' => $team,
+                'meeting' => $meeting,
+                'peer_id' => 'peer-alice-0001',
+                'after_signal_id' => 0,
+                'is_muted' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'signals')
+            ->assertJsonPath('signals.0.type', 'offer')
+            ->assertJsonPath('signals.0.from_peer_id', 'peer-bob-000002');
+
+        $aliceEntry = collect($poll->json('participants'))->firstWhere('peer_id', 'peer-alice-0001');
+        $this->assertTrue($aliceEntry['is_muted']);
+
+        // Bob leaves -> participant and signals removed
+        $this->actingAs($bob)
+            ->postJson(route('teams.meetings.webrtc.leave', ['team' => $team, 'meeting' => $meeting]), [
+                'peer_id' => 'peer-bob-000002',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('meeting_participants', ['peer_id' => 'peer-bob-000002']);
+        $this->assertDatabaseCount('meeting_signals', 0);
+
+        // End call cleans remaining participants
+        $this->actingAs($alice)
+            ->post(route('teams.meetings.end', ['team' => $team, 'meeting' => $meeting]))
+            ->assertRedirect(route('teams.meetings.index', $team));
+
+        $this->assertDatabaseCount('meeting_participants', 0);
+    }
 }

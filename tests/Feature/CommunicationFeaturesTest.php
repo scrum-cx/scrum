@@ -79,6 +79,14 @@ class CommunicationFeaturesTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('attachment');
 
+        // Allow arbitrary safe code/document file types ("files of any sort")
+        $this->actingAs($alice)
+            ->postJson(route('teams.messages.store', $team), [
+                'attachment' => UploadedFile::fake()->create('schema.sql', 12, 'application/sql'),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('message.attachment.name', 'schema.sql');
+
         // Upload valid image to team chat
         $image = UploadedFile::fake()->image('mockup.png', 200, 200);
         $res = $this->actingAs($alice)

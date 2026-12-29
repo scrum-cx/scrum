@@ -114,7 +114,7 @@
                                     name="role"
                                     type="text"
                                     list="suggested-team-roles"
-                                    value="{{ old('role', $membership->role) }}"
+                                    value="{{ $membership->role }}"
                                     required
                                     maxlength="60"
                                     placeholder="e.g., Employee"

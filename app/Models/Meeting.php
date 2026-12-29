@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Meeting extends Model
@@ -87,6 +88,16 @@ class Meeting extends Model
         return $this->belongsTo(User::class, 'notes_updated_by');
     }
 
+    public function participants(): HasMany
+    {
+        return $this->hasMany(MeetingParticipant::class);
+    }
+
+    public function signals(): HasMany
+    {
+        return $this->hasMany(MeetingSignal::class);
+    }
+
     public function isScheduled(): bool
     {
         return $this->status === self::STATUS_SCHEDULED;
@@ -114,11 +125,6 @@ class Meeting extends Model
             self::STATUS_ENDED => 'bg-slate-200 text-slate-600',
             default => 'bg-sky-100 text-sky-700',
         };
-    }
-
-    public function jitsiDomain(): string
-    {
-        return (string) config('services.jitsi.domain', 'meet.jit.si');
     }
 
     public function start(): void

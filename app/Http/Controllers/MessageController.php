@@ -20,6 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class MessageController extends Controller
 {
+    private const BLOCKED_EXTENSIONS = [
+        'exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'sh', 'dll', 'php', 'phtml', 'phar', 'scr', 'hta',
+    ];
+
     public function index(Request $request, Team $team): View
     {
         $user = $request->user();
@@ -138,7 +142,12 @@ class MessageController extends Controller
                 'nullable',
                 'file',
                 'max:10240',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mp3,wav,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $extension = strtolower((string) $value->getClientOriginalExtension());
+                    if ($extension !== '' && in_array($extension, self::BLOCKED_EXTENSIONS, true)) {
+                        $fail("Executable or script files (.{$extension}) are not allowed for security reasons.");
+                    }
+                },
             ],
         ]);
 

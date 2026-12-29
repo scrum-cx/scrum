@@ -85,6 +85,7 @@
                         Selected team members will see this project under &ldquo;View Other Projects&rdquo;.
                     </p>
                     <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/70">
+                        <input type="hidden" name="member_ids[]" value="{{ $team->created_by }}">
                         @foreach ($memberships as $membership)
                             @php
                                 $memberUser = $membership->user;

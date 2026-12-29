@@ -49,10 +49,6 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
     ],
 
-    'jitsi' => [
-        'domain' => env('JITSI_DOMAIN', 'meet.jit.si'),
-    ],
-
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

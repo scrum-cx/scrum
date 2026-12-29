@@ -61,7 +61,9 @@ class Message extends Model
 
     public function isImageAttachment(): bool
     {
-        return $this->attachment_mime !== null && str_starts_with($this->attachment_mime, 'image/');
+        return $this->attachment_mime !== null
+            && str_starts_with($this->attachment_mime, 'image/')
+            && ! str_contains(strtolower($this->attachment_mime), 'svg');
     }
 
     public function isVideoAttachment(): bool

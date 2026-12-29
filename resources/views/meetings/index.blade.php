@@ -81,7 +81,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h1 class="text-xl font-bold text-slate-900">Meetings &amp; Audio Calls</h1>
             <p class="mt-1 text-xs text-slate-500">
-                Schedule upcoming team meetings or start an instant in-app audio call (powered by Jitsi Meet, no video) with shared meeting notes.
+                Schedule upcoming team meetings or start an instant built-in WebRTC audio call with shared meeting notes.
             </p>
 
             <form method="POST" action="{{ route('teams.meetings.store', $team) }}" class="mt-5 space-y-4">
