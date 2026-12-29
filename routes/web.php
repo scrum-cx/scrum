@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\GoogleIntegrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MessageController;
@@ -144,4 +145,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/teams/{team}/support/{supportRequest}/solve', [SupportRequestController::class, 'solve'])->name('teams.support.solve');
     Route::patch('/teams/{team}/support/{supportRequest}/reopen', [SupportRequestController::class, 'reopen'])->name('teams.support.reopen');
     Route::delete('/teams/{team}/support/{supportRequest}', [SupportRequestController::class, 'destroy'])->name('teams.support.destroy');
+
+    // Google OAuth 2.0: Open Analytics in Google Sheets & Add Team Folder Files to Google Drive
+    Route::get('/integrations/google/callback', [GoogleIntegrationController::class, 'callback'])->name('integrations.google.callback');
+    Route::post('/integrations/google/disconnect', [GoogleIntegrationController::class, 'disconnect'])->name('integrations.google.disconnect');
+    Route::get('/analytics/company/export/sheets', [GoogleIntegrationController::class, 'exportCompanyAnalyticsToSheets'])->name('analytics.company.export.sheets');
+    Route::get('/teams/{team}/analytics/export/sheets', [GoogleIntegrationController::class, 'exportTeamAnalyticsToSheets'])->name('teams.analytics.export.sheets');
+    Route::get('/teams/{team}/folder/files/{file}/google-drive', [GoogleIntegrationController::class, 'addFileToDrive'])->name('teams.folder.files.drive');
+    Route::get('/teams/{team}/folder/files/{file}/versions/{version}/google-drive', [GoogleIntegrationController::class, 'addFileToDrive'])->name('teams.folder.files.versions.drive');
 });

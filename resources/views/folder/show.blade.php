@@ -124,6 +124,15 @@
                             @endif
 
                             <a
+                                href="{{ route('teams.folder.files.versions.drive', ['team' => $team, 'file' => $file, 'version' => $version]) }}"
+                                target="_blank"
+                                rel="noopener"
+                                class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                            >
+                                Add to Google Drive
+                            </a>
+
+                            <a
                                 href="{{ route('teams.folder.files.versions.download', ['team' => $team, 'file' => $file, 'version' => $version, 'download' => 1]) }}"
                                 class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                             >

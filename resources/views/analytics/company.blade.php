@@ -46,10 +46,18 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <a
+                    href="{{ route('analytics.company.export.sheets') }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                >
+                    <span>Open in Google Sheets</span>
+                </a>
+                <a
                     href="{{ route('analytics.company.export.csv') }}"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
                 >
-                    <span>Export CSV (Google Sheets)</span>
+                    <span>Export CSV</span>
                 </a>
                 <a
                     href="{{ route('analytics.company.print') }}"
@@ -59,6 +67,12 @@
                 </a>
             </div>
         </div>
+
+        @if ($errors->has('google'))
+            <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-xs font-semibold text-rose-700" role="alert">
+                {{ $errors->first('google') }}
+            </div>
+        @endif
 
         {{-- Header --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

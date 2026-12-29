@@ -237,6 +237,14 @@
                                             </a>
                                             @if ($latest)
                                                 <a
+                                                    href="{{ route('teams.folder.files.drive', ['team' => $team, 'file' => $file]) }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                                                >
+                                                    Add to Google Drive
+                                                </a>
+                                                <a
                                                     href="{{ route('teams.folder.files.versions.download', ['team' => $team, 'file' => $file, 'version' => $latest, 'download' => 1]) }}"
                                                     class="rounded-md bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-500"
                                                 >

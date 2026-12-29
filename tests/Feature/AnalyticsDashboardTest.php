@@ -49,7 +49,8 @@ class AnalyticsDashboardTest extends TestCase
             ->assertSee('Joined 12 days ago with no assigned projects')
             ->assertSee('Late Release')
             ->assertSee('Overdue')
-            ->assertSee('Export CSV (Google Sheets)')
+            ->assertSee('Open in Google Sheets')
+            ->assertSee('Export CSV')
             ->assertSee('Print / Save as PDF')
             ->assertSee('Company-Wide Overview');
     }
