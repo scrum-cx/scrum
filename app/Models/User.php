@@ -103,6 +103,16 @@ class User extends Authenticatable
         return $count < self::FREE_TEAM_LIMIT;
     }
 
+    public function firstOwnedTeamId(): ?int
+    {
+        $id = $this->createdTeams()
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

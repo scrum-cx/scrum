@@ -84,14 +84,19 @@ class AiSummaryTest extends TestCase
         $this->actingAs($member)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('Smart Fallback')
+            ->assertDontSee('Member Account')
+            ->assertDontSee('Smart Fallback')
+            ->assertDontSee('Auto-generated weekly summary')
+            ->assertDontSee('My Weekly Summary')
+            ->assertDontSee('Team Weekly Summary')
+            ->assertSee('aria-label="Refresh summary"', false)
             ->assertSee('Implement Support Page')
             ->assertSee('Finish Onboarding Page')
             ->assertSee('Sprint Sync');
 
         $this->actingAs($member)
-            ->post(route('ai-updates.generate'), ['scope' => 'team', 'team_id' => $team->id])
-            ->assertRedirect(route('home', ['summary_tab' => 'team', 'summary_team' => $team->id]));
+            ->post(route('ai-updates.generate'), ['scope' => 'combined', 'team_id' => $team->id])
+            ->assertRedirect(route('home'));
 
         $this->assertDatabaseHas('ai_updates', [
             'scope' => AiUpdate::SCOPE_TEAM,
@@ -136,7 +141,9 @@ class AiSummaryTest extends TestCase
         $this->actingAs($member)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('Gemini AI (gemini-3.5-flash-lite)')
+            ->assertDontSee('gemini-3.5-flash-lite')
+            ->assertDontSee('Gemini AI (')
+            ->assertDontSee('Refresh with Gemini AI')
             ->assertSee('Strong sprint progress with 1 major feature completed and 1 in flight.')
             ->assertSee('Completed Support Page ahead of deadline.');
 

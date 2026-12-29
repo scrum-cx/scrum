@@ -75,13 +75,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                        Manager Admin Analytics &middot; {{ $team->name }}
-                    </span>
-                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Team Health &amp; Monitoring</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        Health score combines active-member ratio (50%) and on-time project ratio (50%).
-                    </p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Team Health &amp; Monitoring</h1>
                 </div>
                 <div class="text-left sm:text-right">
                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $healthBadge }}">
@@ -92,12 +86,6 @@
                     </p>
                 </div>
             </div>
-
-            @if ($report['has_task_data'])
-                <div class="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs text-teal-900">
-                    <strong>Live Task Metrics Active:</strong> Showing {{ $kpis['tasks_done'] }} completed, {{ $kpis['tasks_remaining'] }} remaining, and {{ $kpis['tasks_overdue'] }} overdue task(s) across {{ $team->name }}.
-                </div>
-            @endif
         </section>
 
         {{-- KPI Summary Cards --}}
@@ -119,7 +107,6 @@
                 <p class="mt-2 text-3xl font-bold {{ $kpis['inactive_alerts'] > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                     {{ $kpis['inactive_alerts'] }}
                 </p>
-                <p class="mt-1 text-xs text-slate-500">Members needing assignment or follow-up</p>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -135,16 +122,9 @@
         {{-- Inactive-Member Alerts --}}
         <section class="rounded-2xl border {{ $report['inactive_alerts']->isNotEmpty() ? 'border-rose-200 bg-rose-50/50' : 'border-emerald-200 bg-emerald-50/50' }} p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base font-bold {{ $report['inactive_alerts']->isNotEmpty() ? 'text-rose-900' : 'text-emerald-900' }}">
-                        Inactive-Member Alerts ({{ $report['inactive_alerts']->count() }})
-                    </h2>
-                    <p class="mt-0.5 text-xs {{ $report['inactive_alerts']->isNotEmpty() ? 'text-rose-700' : 'text-emerald-700' }}">
-                        {{ $report['inactive_alerts']->isNotEmpty()
-                            ? 'These members currently have no active project assignments or need attention.'
-                            : 'All team members are currently assigned to active projects.' }}
-                    </p>
-                </div>
+                <h2 class="text-base font-bold {{ $report['inactive_alerts']->isNotEmpty() ? 'text-rose-900' : 'text-emerald-900' }}">
+                    Inactive-Member Alerts ({{ $report['inactive_alerts']->count() }})
+                </h2>
 
                 @if ($report['inactive_alerts']->isNotEmpty())
                     <a
@@ -188,7 +168,6 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 border-b border-slate-100 pb-4">
                 <h2 class="text-lg font-bold text-slate-900">Member Activity &amp; Workload</h2>
-                <p class="mt-1 text-xs text-slate-500">Project load and engagement status per member in {{ $team->name }}.</p>
             </div>
 
             <div class="overflow-x-auto">
@@ -257,10 +236,7 @@
         {{-- Team Project Health Table --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">Team Project Health</h2>
-                    <p class="mt-1 text-xs text-slate-500">All projects under {{ $team->name }} with deadline status.</p>
-                </div>
+                <h2 class="text-lg font-bold text-slate-900">Team Project Health</h2>
                 <a
                     href="{{ route('teams.projects.create', $team) }}"
                     class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"

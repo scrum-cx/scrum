@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class NotificationService
@@ -47,6 +48,11 @@ class NotificationService
                 return $items;
             }
 
+            $memberProjectIds = $user->projects()
+                ->whereIn('projects.team_id', $joinedTeamIds)
+                ->pluck('projects.id')
+                ->all();
+
             $projects = $user->projects()
                 ->whereIn('projects.team_id', $joinedTeamIds)
                 ->where('projects.status', Project::STATUS_ACTIVE)
@@ -54,10 +60,18 @@ class NotificationService
                 ->with('team:id,name')
                 ->get();
 
-            $tasks = Task::where('assigned_to', $user->id)
-                ->whereIn('team_id', $joinedTeamIds)
+            $tasks = Task::whereIn('team_id', $joinedTeamIds)
                 ->where('status', '!=', Task::STATUS_DONE)
                 ->whereNotNull('due_date')
+                ->where(function ($query) use ($user, $memberProjectIds): void {
+                    $query->where('assigned_to', $user->id);
+                    if (! empty($memberProjectIds)) {
+                        $query->orWhere(function ($sub) use ($memberProjectIds): void {
+                            $sub->whereNull('assigned_to')
+                                ->whereIn('project_id', $memberProjectIds);
+                        });
+                    }
+                })
                 ->with(['team:id,name', 'project:id,name'])
                 ->get();
         }
@@ -135,8 +149,19 @@ class NotificationService
      *
      * @return array{created: int, emailed: int, collisions: Collection<int, array<string, mixed>>, upcoming: Collection<int, array<string, mixed>>, overdue: Collection<int, array<string, mixed>>}
      */
-    public function syncForUser(User $user, bool $sendEmail = false): array
+    public function syncForUser(User $user, bool $sendEmail = false, bool $emailOnNew = false): array
     {
+        // Only members receive deadline alerts and emails; managers created the tasks.
+        if ($user->isManager()) {
+            return [
+                'created' => 0,
+                'emailed' => 0,
+                'collisions' => collect(),
+                'upcoming' => collect(),
+                'overdue' => collect(),
+            ];
+        }
+
         $today = Carbon::today();
         $upcomingLimit = $today->copy()->addDays(self::UPCOMING_DAYS);
 
@@ -196,21 +221,33 @@ class NotificationService
             }
         }
 
-        // 3. Upcoming deadline alerts (next 3 days)
+        // 3. Due-today & upcoming deadline alerts (today + next 3 days)
         foreach ($upcoming as $item) {
-            $dedupeKey = "upcoming:{$item['kind']}:{$item['id']}:{$item['due_date']->format('Y-m-d')}";
             $daysLeft = (int) $today->diffInDays($item['due_date']);
-            $when = $daysLeft === 0 ? 'today' : ($daysLeft === 1 ? 'tomorrow' : "in {$daysLeft} days");
             $kindLabel = ucfirst($item['kind']);
 
-            $alert = $this->createIfMissing($user, [
-                'type' => AppNotification::TYPE_DEADLINE_UPCOMING,
-                'severity' => AppNotification::SEVERITY_WARNING,
-                'title' => "Due {$when}: {$item['title']}",
-                'message' => "{$item['team_name']} · {$item['project_name']} ({$kindLabel}) is due {$item['due_date']->format('M j, Y')}.",
-                'link_url' => $item['link_url'],
-                'dedupe_key' => $dedupeKey,
-            ]);
+            if ($daysLeft === 0) {
+                $dedupeKey = "due_today:{$item['kind']}:{$item['id']}:{$today->format('Y-m-d')}";
+                $alert = $this->createIfMissing($user, [
+                    'type' => AppNotification::TYPE_DEADLINE_UPCOMING,
+                    'severity' => AppNotification::SEVERITY_DANGER,
+                    'title' => "Due today: {$item['title']}",
+                    'message' => "{$item['team_name']} · {$item['project_name']} ({$kindLabel}) is due today ({$item['due_date']->format('M j, Y')}) and is not done yet.",
+                    'link_url' => $item['link_url'],
+                    'dedupe_key' => $dedupeKey,
+                ]);
+            } else {
+                $dedupeKey = "upcoming:{$item['kind']}:{$item['id']}:{$item['due_date']->format('Y-m-d')}";
+                $when = $daysLeft === 1 ? 'tomorrow' : "in {$daysLeft} days";
+                $alert = $this->createIfMissing($user, [
+                    'type' => AppNotification::TYPE_DEADLINE_UPCOMING,
+                    'severity' => AppNotification::SEVERITY_WARNING,
+                    'title' => "Due {$when}: {$item['title']}",
+                    'message' => "{$item['team_name']} · {$item['project_name']} ({$kindLabel}) is due {$item['due_date']->format('M j, Y')}.",
+                    'link_url' => $item['link_url'],
+                    'dedupe_key' => $dedupeKey,
+                ]);
+            }
 
             if ($alert) {
                 $createdAlerts->push($alert);
@@ -219,24 +256,32 @@ class NotificationService
 
         $emailedCount = 0;
 
-        if ($sendEmail) {
+        if ($sendEmail || ($emailOnNew && $createdAlerts->isNotEmpty())) {
             $toEmail = AppNotification::where('user_id', $user->id)
                 ->whereIn('type', [
                     AppNotification::TYPE_DEADLINE_COLLISION,
                     AppNotification::TYPE_DEADLINE_OVERDUE,
                     AppNotification::TYPE_DEADLINE_UPCOMING,
+                    AppNotification::TYPE_TASK_ASSIGNED,
                 ])
                 ->whereNull('emailed_at')
                 ->orderByDesc('severity')
                 ->get();
 
             if ($toEmail->isNotEmpty()) {
-                Mail::to($user->email)->send(new DeadlineWarningMail($user, $toEmail));
+                try {
+                    Mail::to($user->email)->send(new DeadlineWarningMail($user, $toEmail));
 
-                AppNotification::whereIn('id', $toEmail->pluck('id')->all())
-                    ->update(['emailed_at' => now()]);
+                    AppNotification::whereIn('id', $toEmail->pluck('id')->all())
+                        ->update(['emailed_at' => now()]);
 
-                $emailedCount = $toEmail->count();
+                    $emailedCount = $toEmail->count();
+                } catch (\Throwable $e) {
+                    Log::warning('Deadline warning email failed.', [
+                        'user_id' => $user->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
         }
 
@@ -254,7 +299,7 @@ class NotificationService
      */
     public function notifyTaskAssigned(Task $task, User $assignee, User $assigner): void
     {
-        if ((int) $assignee->id === (int) $assigner->id) {
+        if ((int) $assignee->id === (int) $assigner->id || $assignee->isManager()) {
             return;
         }
 
@@ -266,7 +311,7 @@ class NotificationService
             'type' => AppNotification::TYPE_TASK_ASSIGNED,
             'severity' => AppNotification::SEVERITY_INFO,
             'title' => "New task assigned: {$task->title}",
-            'message' => "{$assigner->name} assigned you a {$task->priorityLabel()}-priority task in {$task->team?->name} · {$task->project?->name}{$dueText}.",
+            'message' => "{$assigner->name} assigned you a task in {$task->team?->name} · {$task->project?->name}{$dueText}.",
             'link_url' => route('teams.analytics.index', $task->team_id),
             'dedupe_key' => null,
         ]);

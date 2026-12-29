@@ -186,4 +186,80 @@ class BillingAndPlanLimitTest extends TestCase
 
         $this->assertFalse($manager->fresh()->isPlus());
     }
+
+    public function test_cancelling_plus_locks_extra_teams_and_resubscribing_unlocks_them(): void
+    {
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
+        $member = User::factory()->member()->create();
+        $outsider = User::factory()->member()->create();
+
+        // Manager creates Team 1 (oldest) and Team 2 while on Plus
+        $firstTeam = Team::create([
+            'name' => 'First Operational Team',
+            'created_by' => $manager->id,
+            'created_at' => now()->subDays(5),
+        ]);
+        TeamMember::create(['team_id' => $firstTeam->id, 'user_id' => $manager->id, 'role' => 'Manager']);
+        TeamMember::create(['team_id' => $firstTeam->id, 'user_id' => $member->id, 'role' => 'Developer']);
+
+        $secondTeam = Team::create([
+            'name' => 'Second Extra Team',
+            'created_by' => $manager->id,
+            'created_at' => now()->subDays(1),
+        ]);
+        TeamMember::create(['team_id' => $secondTeam->id, 'user_id' => $manager->id, 'role' => 'Manager']);
+        TeamMember::create(['team_id' => $secondTeam->id, 'user_id' => $member->id, 'role' => 'Developer']);
+
+        // Both teams are unlocked on Plus
+        $this->assertFalse($firstTeam->isLocked());
+        $this->assertFalse($secondTeam->isLocked());
+        $this->actingAs($manager)->get(route('teams.show', $secondTeam))->assertOk();
+
+        // Cancel subscription -> reverts to Free tier
+        $this->actingAs($manager)
+            ->delete(route('billing.cancel-subscription'))
+            ->assertRedirect(route('profile.edit') . '#billing');
+
+        $firstTeam->refresh();
+        $secondTeam->refresh();
+        $this->assertFalse($firstTeam->isLocked());
+        $this->assertTrue($secondTeam->isLocked());
+
+        // First team remains fully operational
+        $this->actingAs($manager)->get(route('teams.show', $firstTeam))->assertOk();
+        $this->actingAs($member)->get(route('teams.show', $firstTeam))->assertOk();
+        $this->actingAs($manager)->get(route('teams.index'))
+            ->assertOk()
+            ->assertSee('First Operational Team')
+            ->assertSee('Locked');
+
+        // Second team & its sub-routes return 423 Locked for manager & member (and JSON 423 for AJAX)
+        $this->actingAs($manager)->get(route('teams.show', $secondTeam))
+            ->assertStatus(423)
+            ->assertSee('Team Locked')
+            ->assertSee('Re-subscribe to Plus');
+        $this->actingAs($member)->get(route('teams.show', $secondTeam))
+            ->assertStatus(423)
+            ->assertSee('Team Locked')
+            ->assertDontSee('Re-subscribe to Plus');
+        $this->actingAs($manager)->get(route('teams.settings', $secondTeam))->assertStatus(423);
+        $this->actingAs($member)->get(route('teams.messages.index', $secondTeam))->assertStatus(423);
+        $this->actingAs($member)->getJson(route('teams.messages.feed', $secondTeam))->assertStatus(423);
+
+        // Outsider still gets 403 (never leaks locked state)
+        $this->actingAs($outsider)->get(route('teams.show', $secondTeam))->assertForbidden();
+
+        // Re-subscribing to Plus immediately unlocks the second team with data intact
+        $manager->forceFill([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ])->save();
+
+        $this->assertFalse($secondTeam->fresh()->isLocked());
+        $this->actingAs($manager)->get(route('teams.show', $secondTeam))->assertOk()->assertSee('Second Extra Team');
+        $this->actingAs($member)->get(route('teams.show', $secondTeam))->assertOk()->assertSee('Second Extra Team');
+    }
 }

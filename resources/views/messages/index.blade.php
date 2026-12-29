@@ -19,11 +19,6 @@
                     <p class="text-xs text-slate-500">{{ $team->name }}</p>
                 </div>
             </div>
-
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                <span>Live sync (3s)</span>
-            </span>
         </div>
 
         {{-- Two-Pane Messages Window (PDF p.5) --}}
@@ -116,7 +111,6 @@
                     @else
                         <div>
                             <h2 class="text-sm font-bold text-slate-900"># {{ $team->name }}</h2>
-                            <p class="text-xs text-slate-500">Team group chat — visible to all team members</p>
                         </div>
                     @endif
                 </div>

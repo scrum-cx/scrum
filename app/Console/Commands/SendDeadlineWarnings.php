@@ -18,7 +18,10 @@ class SendDeadlineWarnings extends Command
         $totalCreated = 0;
         $totalEmailed = 0;
 
-        User::query()->orderBy('id')->chunk(100, function ($users) use ($notifications, $sendEmail, &$totalCreated, &$totalEmailed): void {
+        User::query()
+            ->where('account_type', User::ROLE_MEMBER)
+            ->orderBy('id')
+            ->chunk(100, function ($users) use ($notifications, $sendEmail, &$totalCreated, &$totalEmailed): void {
             foreach ($users as $user) {
                 $result = $notifications->syncForUser($user, sendEmail: $sendEmail);
                 $totalCreated += $result['created'];

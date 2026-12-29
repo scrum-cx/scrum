@@ -26,11 +26,14 @@ class TeamController extends Controller
         }
 
         if (! $currentTeam && session()->has('active_team_id')) {
-            $currentTeam = $teams->firstWhere('id', (int) session('active_team_id'));
+            $candidate = $teams->firstWhere('id', (int) session('active_team_id'));
+            if ($candidate && ! $candidate->isLocked()) {
+                $currentTeam = $candidate;
+            }
         }
 
         if (! $currentTeam) {
-            $currentTeam = $teams->first();
+            $currentTeam = $teams->first(fn (Team $t) => ! $t->isLocked()) ?? $teams->first();
         }
 
         if ($currentTeam) {
@@ -191,12 +194,14 @@ class TeamController extends Controller
     {
         if ($user->isManager()) {
             return $user->createdTeams()
+                ->with('creator')
                 ->withCount('memberships')
                 ->latest()
                 ->get();
         }
 
         return $user->joinedTeams()
+            ->with('creator')
             ->withCount('memberships')
             ->orderByPivot('joined_at', 'desc')
             ->get();
@@ -321,11 +326,11 @@ class TeamController extends Controller
         $teams = $this->userTeams($user);
         if (session()->has('active_team_id')) {
             $active = $teams->firstWhere('id', (int) session('active_team_id'));
-            if ($active) {
+            if ($active && ! $active->isLocked()) {
                 return $active;
             }
         }
 
-        return $teams->first();
+        return $teams->first(fn (Team $t) => ! $t->isLocked()) ?? $teams->first();
     }
 }

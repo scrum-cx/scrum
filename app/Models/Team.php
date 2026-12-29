@@ -129,6 +129,22 @@ class Team extends Model
         return (int) $this->created_by === (int) $user->id;
     }
 
+    public function isLocked(): bool
+    {
+        $owner = $this->relationLoaded('creator') ? $this->creator : $this->creator()->first();
+        if (! $owner) {
+            return false;
+        }
+
+        if ($owner->isPlus()) {
+            return false;
+        }
+
+        $firstTeamId = $owner->firstOwnedTeamId();
+
+        return $firstTeamId !== null && (int) $this->id !== $firstTeamId;
+    }
+
     public function hasMember(User $user): bool
     {
         if ($this->isOwnedBy($user)) {

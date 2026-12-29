@@ -15,7 +15,10 @@ class ProjectManagementTest extends TestCase
 
     public function test_manager_can_create_multiple_projects_under_one_team_and_switch_between_them(): void
     {
-        $manager = User::factory()->manager()->create();
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $member = User::factory()->member()->create();
 
         $team = Team::create(['name' => 'Alpha Team', 'created_by' => $manager->id]);
@@ -73,7 +76,10 @@ class ProjectManagementTest extends TestCase
 
     public function test_member_cannot_create_update_or_delete_projects(): void
     {
-        $manager = User::factory()->manager()->create();
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $member = User::factory()->member()->create();
 
         $team = Team::create(['name' => 'Core Team', 'created_by' => $manager->id]);
@@ -102,7 +108,10 @@ class ProjectManagementTest extends TestCase
 
     public function test_manager_can_update_move_to_another_owned_team_and_delete_project(): void
     {
-        $manager = User::factory()->manager()->create();
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $otherManager = User::factory()->manager()->create();
         $sharedMember = User::factory()->member()->create();
         $teamAOnlyMember = User::factory()->member()->create();
@@ -163,7 +172,10 @@ class ProjectManagementTest extends TestCase
 
     public function test_removing_or_leaving_team_detaches_member_from_team_projects(): void
     {
-        $manager = User::factory()->manager()->create();
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $removedMember = User::factory()->member()->create();
         $leavingMember = User::factory()->member()->create();
 

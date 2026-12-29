@@ -26,7 +26,7 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'priority' => ['required', Rule::in(array_keys(Task::PRIORITIES))],
+            'priority' => ['nullable', Rule::in(array_keys(Task::PRIORITIES))],
             'status' => ['nullable', Rule::in(array_keys(Task::STATUSES))],
             'assigned_to' => ['nullable', 'integer', Rule::in($allowedAssigneeIds)],
             'due_date' => ['nullable', 'date'],
@@ -40,17 +40,27 @@ class TaskController extends Controller
             'title' => trim($validated['title']),
             'description' => isset($validated['description']) ? trim($validated['description']) : null,
             'status' => $status,
-            'priority' => $validated['priority'],
+            'priority' => $validated['priority'] ?? Task::PRIORITY_MEDIUM,
             'assigned_to' => $validated['assigned_to'] ?? null,
             'created_by' => $user->id,
             'due_date' => $validated['due_date'] ?? null,
             'completed_at' => $status === Task::STATUS_DONE ? now() : null,
         ]);
 
+        $notifications = app(NotificationService::class);
         if ($task->assigned_to) {
             $assignee = User::find($task->assigned_to);
-            if ($assignee) {
-                app(NotificationService::class)->notifyTaskAssigned($task, $assignee, $user);
+            if ($assignee && $assignee->isMember()) {
+                $notifications->notifyTaskAssigned($task, $assignee, $user);
+                $notifications->syncForUser($assignee, sendEmail: true);
+            }
+        } elseif ($task->due_date) {
+            $projectMembers = $project->members()
+                ->where('users.account_type', User::ROLE_MEMBER)
+                ->get();
+
+            foreach ($projectMembers as $member) {
+                $notifications->syncForUser($member, sendEmail: true);
             }
         }
 
@@ -108,10 +118,22 @@ class TaskController extends Controller
         ]);
         $task->markStatus($validated['status']);
 
-        if ($task->assigned_to && (int) $task->assigned_to !== (int) $previousAssigneeId) {
+        $notifications = app(NotificationService::class);
+        if ($task->assigned_to) {
             $assignee = User::find($task->assigned_to);
-            if ($assignee) {
-                app(NotificationService::class)->notifyTaskAssigned($task, $assignee, $user);
+            if ($assignee && $assignee->isMember()) {
+                if ((int) $task->assigned_to !== (int) $previousAssigneeId) {
+                    $notifications->notifyTaskAssigned($task, $assignee, $user);
+                }
+                $notifications->syncForUser($assignee, sendEmail: true);
+            }
+        } elseif ($task->due_date && $task->status !== Task::STATUS_DONE) {
+            $projectMembers = $project->members()
+                ->where('users.account_type', User::ROLE_MEMBER)
+                ->get();
+
+            foreach ($projectMembers as $member) {
+                $notifications->syncForUser($member, sendEmail: true);
             }
         }
 

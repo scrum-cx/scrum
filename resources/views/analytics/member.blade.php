@@ -64,13 +64,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-700">
-                        Employee Personal Dashboard &middot; {{ $team->name }} &middot; {{ $report['role'] }}
-                    </span>
-                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">My Tasks, Deadlines &amp; Contribution</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        Your tasks this week, upcoming deadlines across all joined projects, personal contribution trend, and To Do / Doing / Done board.
-                    </p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">My Tasks, Deadlines &amp; Contribution</h1>
                 </div>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                     Workload: {{ $kpis['workload_level'] }}
@@ -83,7 +77,6 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tasks This Week</p>
                 <p class="mt-2 text-3xl font-bold text-slate-900">{{ $kpis['tasks_this_week'] }}</p>
-                <p class="mt-1 text-xs text-slate-500">due this week across all projects</p>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -115,10 +108,7 @@
             {{-- My Tasks This Week --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">My Tasks This Week</h2>
-                        <p class="text-xs text-slate-500">Assigned tasks due between {{ now()->startOfWeek()->format('M j') }} and {{ now()->endOfWeek()->format('M j') }}.</p>
-                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">My Tasks This Week</h2>
                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                         {{ $report['my_tasks_this_week']->count() }}
                     </span>
@@ -156,10 +146,7 @@
             {{-- Upcoming Deadlines Across All Projects --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">Upcoming Deadlines (All Projects)</h2>
-                        <p class="text-xs text-slate-500">Incomplete assigned tasks across every team you&rsquo;ve joined.</p>
-                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Upcoming Deadlines (All Projects)</h2>
                     <span class="rounded-full {{ $kpis['tasks_overdue'] > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700' }} px-2.5 py-0.5 text-xs font-semibold">
                         {{ $report['upcoming_deadlines']->count() }}
                     </span>
@@ -202,10 +189,7 @@
         {{-- Personal To Do / Doing / Done Board (All Assigned Tasks Across Projects) --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">My To Do / Doing / Done Board</h2>
-                    <p class="mt-1 text-xs text-slate-500">All tasks assigned to you across your joined projects. Move cards between columns as you progress.</p>
-                </div>
+                <h2 class="text-lg font-bold text-slate-900">My To Do / Doing / Done Board</h2>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                     {{ $kpis['tasks_done'] }} done &middot; {{ $kpis['tasks_remaining'] }} remaining
                 </span>

@@ -25,9 +25,17 @@ class DeadlineWarningMail extends Mailable
     public function envelope(): Envelope
     {
         $collisionCount = $this->alerts->where('type', 'deadline_collision')->count();
-        $subject = $collisionCount > 0
-            ? "[Scrum] Deadline Warning: {$collisionCount} Cross-Project " . ($collisionCount === 1 ? 'Collision' : 'Collisions')
-            : '[Scrum] Upcoming Deadline Alerts (' . $this->alerts->count() . ')';
+        $deadlineCount = $this->alerts
+            ->whereIn('type', ['deadline_collision', 'deadline_overdue', 'deadline_upcoming'])
+            ->count();
+
+        if ($collisionCount > 0) {
+            $subject = "[Scrum] Deadline Warning: {$collisionCount} Cross-Project " . ($collisionCount === 1 ? 'Collision' : 'Collisions');
+        } elseif ($deadlineCount === 0 && $this->alerts->count() === 1) {
+            $subject = '[Scrum] ' . $this->alerts->first()->title;
+        } else {
+            $subject = '[Scrum] Task & Deadline Alerts (' . $this->alerts->count() . ')';
+        }
 
         return new Envelope(subject: $subject);
     }

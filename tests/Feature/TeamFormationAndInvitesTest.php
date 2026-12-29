@@ -48,7 +48,10 @@ class TeamFormationAndInvitesTest extends TestCase
 
     public function test_member_can_join_team_via_full_invite_url_and_raw_code(): void
     {
-        $manager = User::factory()->manager()->create();
+        $manager = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $teamA = Team::create(['name' => 'Team A', 'created_by' => $manager->id]);
         $teamB = Team::create(['name' => 'Team B', 'created_by' => $manager->id]);
         $member = User::factory()->member()->create();
@@ -116,7 +119,10 @@ class TeamFormationAndInvitesTest extends TestCase
 
     public function test_manager_can_switch_teams_and_cannot_access_other_managers_team(): void
     {
-        $managerA = User::factory()->manager()->create();
+        $managerA = User::factory()->manager()->create([
+            'plan_tier' => User::PLAN_PLUS,
+            'subscription_status' => 'active',
+        ]);
         $managerB = User::factory()->manager()->create();
 
         $team1 = Team::create(['name' => 'Frontend Squad', 'created_by' => $managerA->id]);

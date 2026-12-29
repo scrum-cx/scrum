@@ -222,7 +222,7 @@ class EmployeeDashboardAndTasksTest extends TestCase
         $this->actingAs($manager)
             ->get(route('teams.analytics.index', $teamA))
             ->assertOk()
-            ->assertSee('Live Task Metrics Active')
+            ->assertDontSee('Live Task Metrics Active')
             ->assertSee('Tasks (Done / Left)');
 
         $csv = $this->actingAs($member)->get(route('teams.analytics.export.csv', $teamA));

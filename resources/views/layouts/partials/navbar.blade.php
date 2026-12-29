@@ -5,7 +5,7 @@
 @endphp
 
 <header class="sticky top-0 z-40 border-b border-neutral-800 bg-neutral-950 text-white">
-    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {{-- Left: Logo + Main Navigation --}}
         <div class="flex items-center gap-6 sm:gap-10">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0">
@@ -98,7 +98,7 @@
                             href="{{ route('notifications.index') }}"
                             class="block rounded-lg bg-slate-900 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-slate-800"
                         >
-                            View all notifications &amp; collisions &rarr;
+                            View all notifications
                         </a>
                     </div>
                 </div>

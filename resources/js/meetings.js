@@ -55,7 +55,7 @@ function initMeetingRoom() {
                     roomName,
                     parentNode: container,
                     width: '100%',
-                    height: 300,
+                    height: 480,
                     userInfo: { displayName },
                     configOverwrite: {
                         startAudioOnly: true,
@@ -72,7 +72,7 @@ function initMeetingRoom() {
                     },
                 });
 
-                setCallStatus('Connected to audio room (video disabled).');
+                setCallStatus('');
 
                 api.addEventListener('audioMuteStatusChanged', (event) => {
                     setMuteUi(Boolean(event?.muted));

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Notifications & Deadline Warnings')
+@section('title', 'Notifications and Deadlines')
 
 @section('content')
     <div class="mx-auto max-w-5xl space-y-6">
@@ -22,29 +22,17 @@
                 </a>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <form method="POST" action="{{ route('notifications.send-emails') }}">
+            @if ($unreadCount > 0)
+                <form method="POST" action="{{ route('notifications.mark-all-read') }}">
                     @csrf
                     <button
                         type="submit"
-                        class="rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-500 cursor-pointer"
+                        class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                     >
-                        Send Email Warnings Now
+                        Mark all read ({{ $unreadCount }})
                     </button>
                 </form>
-
-                @if ($unreadCount > 0)
-                    <form method="POST" action="{{ route('notifications.mark-all-read') }}">
-                        @csrf
-                        <button
-                            type="submit"
-                            class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
-                        >
-                            Mark all read ({{ $unreadCount }})
-                        </button>
-                    </form>
-                @endif
-            </div>
+            @endif
         </div>
 
         @if (session('status'))
@@ -53,72 +41,10 @@
             </div>
         @endif
 
-        {{-- Header --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Notifications &amp; Deadline Warnings</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        In-app and email alerts for upcoming deadlines, overdue items, task assignments, and cross-project deadline collisions.
-                    </p>
-                </div>
-                <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                    Mail driver: {{ config('mail.default') }}
-                </span>
-            </div>
-        </section>
-
-        {{-- Cross-Project Deadline Collisions Panel --}}
-        <section class="rounded-2xl border {{ $collisions->isNotEmpty() ? 'border-rose-300 bg-rose-50/60' : 'border-emerald-200 bg-emerald-50/50' }} p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-base font-bold {{ $collisions->isNotEmpty() ? 'text-rose-900' : 'text-emerald-900' }}">
-                        Deadline Collision Warnings Across Projects ({{ $collisions->count() }})
-                    </h2>
-                    <p class="mt-0.5 text-xs {{ $collisions->isNotEmpty() ? 'text-rose-700' : 'text-emerald-700' }}">
-                        {{ $collisions->isNotEmpty()
-                            ? 'Multiple projects have deadlines landing on the exact same day.'
-                            : 'No cross-project deadline collisions detected right now.' }}
-                    </p>
-                </div>
-            </div>
-
-            @if ($collisions->isNotEmpty())
-                <div class="mt-4 space-y-3">
-                    @foreach ($collisions as $collision)
-                        <div class="rounded-xl border border-rose-200 bg-white p-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-sm font-bold text-slate-900">
-                                    {{ $collision['date']->format('D, M j, Y') }}
-                                </p>
-                                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
-                                    {{ count($collision['project_ids']) }} projects colliding
-                                </span>
-                            </div>
-
-                            <div class="mt-2.5 divide-y divide-slate-100">
-                                @foreach ($collision['items'] as $item)
-                                    <div class="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
-                                        <div>
-                                            <span class="font-semibold text-slate-900">{{ $item['title'] }}</span>
-                                            <span class="text-slate-500"> &middot; {{ $item['team_name'] }} &middot; {{ $item['project_name'] }} ({{ ucfirst($item['kind']) }})</span>
-                                        </div>
-                                        <a href="{{ $item['link_url'] }}" class="font-semibold text-teal-700 hover:text-teal-600">
-                                            Open &rarr;
-                                        </a>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </section>
-
-        {{-- In-App Notification Feed --}}
+        {{-- Unified Notifications and Deadlines Section --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <h2 class="text-lg font-bold text-slate-900">In-App Alerts</h2>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Notifications and Deadlines</h1>
 
                 <nav class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1" aria-label="Filter notifications">
                     <a
@@ -136,19 +62,50 @@
                 </nav>
             </div>
 
-            @if ($notifications->isEmpty())
-                <div class="flex min-h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
-                    <p class="text-sm font-semibold text-slate-600">
-                        {{ $filter === 'unread' ? 'All caught up — no unread notifications!' : 'No notifications yet.' }}
-                    </p>
-                    <p class="mt-1 text-xs text-slate-500">
-                        Upcoming deadlines, overdue tasks, task assignments, and cross-project collisions will appear here automatically.
+            @if ($collisions->isEmpty() && $notifications->isEmpty())
+                <div class="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+                    <p class="text-sm font-semibold text-slate-500">
+                        {{ $filter === 'unread' ? 'All caught up — no unread notifications.' : 'No notifications or deadline alerts.' }}
                     </p>
                 </div>
             @else
                 <div class="divide-y divide-slate-100">
+                    {{-- Active Cross-Project Deadline Collisions --}}
+                    @foreach ($collisions as $collision)
+                        <article class="-mx-2 rounded-lg bg-rose-50/50 px-3 py-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                                        Deadline Collision
+                                    </span>
+                                    <span class="text-xs font-semibold text-slate-700">
+                                        {{ $collision['date']->format('D, M j, Y') }}
+                                    </span>
+                                </div>
+                                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                    {{ count($collision['project_ids']) }} projects colliding
+                                </span>
+                            </div>
+
+                            <div class="mt-2 space-y-1.5">
+                                @foreach ($collision['items'] as $item)
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <div>
+                                            <span class="font-semibold text-slate-900">{{ $item['title'] }}</span>
+                                            <span class="text-slate-500"> &middot; {{ $item['team_name'] }} &middot; {{ $item['project_name'] }} ({{ ucfirst($item['kind']) }})</span>
+                                        </div>
+                                        <a href="{{ $item['link_url'] }}" class="font-semibold text-teal-700 hover:text-teal-600">
+                                            Open &rarr;
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </article>
+                    @endforeach
+
+                    {{-- Notifications & Deadline Alerts --}}
                     @foreach ($notifications as $notification)
-                        <article class="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->isUnread() ? 'bg-teal-50/30 -mx-2 px-2 rounded-lg' : '' }}">
+                        <article class="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->isUnread() ? 'bg-teal-50/30 -mx-2 px-3 rounded-lg' : '' }}">
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide {{ $notification->badgeClasses() }}">

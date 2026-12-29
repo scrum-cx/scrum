@@ -27,6 +27,7 @@
                         <select
                             id="project-filter"
                             name="project"
+                            data-auto-submit
                             class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
                         >
                             <option value="">All Projects ({{ $report['all_projects']->count() }})</option>
@@ -36,12 +37,6 @@
                                 </option>
                             @endforeach
                         </select>
-                        <button
-                            type="submit"
-                            class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 cursor-pointer"
-                        >
-                            Filter
-                        </button>
                     </form>
                 @endif
             </div>
@@ -54,33 +49,13 @@
             </a>
         </div>
 
-        {{-- Header & Transparent Scoring Formula --}}
+        {{-- Header --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-700">
-                        {{ $team->name }}{{ $selectedProject ? ' · ' . $selectedProject->name : ' · All Projects' }}
-                    </span>
-                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Contribution Tracking &amp; Reporting</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        Track project progress, see what each teammate completed and has remaining, and review contribution scores.
-                    </p>
-                </div>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Contribution Tracking &amp; Reporting</h1>
                 <span class="text-xs text-slate-400">
                     Updated {{ $report['generated_at']->format('M j, Y g:i A') }}
                 </span>
-            </div>
-
-            <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                <span class="font-bold text-slate-800">Scoring formula:</span>
-                Completed tasks (High: <strong>{{ $formula['high'] }} pts</strong>, Medium: <strong>{{ $formula['medium'] }} pts</strong>, Low: <strong>{{ $formula['low'] }} pts</strong>),
-                on-time bonus (<strong>+{{ $formula['on_time_bonus'] }} pt</strong>),
-                in-progress <em>Doing</em> task (<strong>{{ $formula['doing'] }} pt</strong>)
-                @if (! $selectedProject)
-                    , and team group messages (<strong>{{ $formula['message'] }} pt</strong> each, capped at {{ $formula['message_cap'] }} pts; private DMs excluded).
-                @else
-                    .
-                @endif
             </div>
         </section>
 
@@ -129,7 +104,6 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 border-b border-slate-100 pb-4">
                 <h2 class="text-lg font-bold text-slate-900">Project Progress</h2>
-                <p class="mt-1 text-xs text-slate-500">Completion percentage and task status breakdown for each project.</p>
             </div>
 
             @if ($report['project_progress']->isEmpty())
@@ -177,7 +151,6 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 border-b border-slate-100 pb-4">
                 <h2 class="text-lg font-bold text-slate-900">Member Contribution Scores</h2>
-                <p class="mt-1 text-xs text-slate-500">Contribution share, points, completed tasks, and remaining workload per teammate.</p>
             </div>
 
             <div class="space-y-4">

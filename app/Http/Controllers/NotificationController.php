@@ -15,9 +15,22 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $scan = $this->notifications->syncForUser($user, sendEmail: false);
-
         $filter = $request->query('filter', 'all');
+
+        if ($user->isManager()) {
+            return view('notifications.index', [
+                'user' => $user,
+                'filter' => $filter,
+                'notifications' => collect(),
+                'unreadCount' => 0,
+                'collisions' => collect(),
+                'overdueItems' => collect(),
+                'upcomingItems' => collect(),
+            ]);
+        }
+
+        $scan = $this->notifications->syncForUser($user, sendEmail: false, emailOnNew: true);
+
         $query = AppNotification::where('user_id', $user->id)
             ->orderByRaw('CASE WHEN read_at IS NULL THEN 0 ELSE 1 END')
             ->latest('id');

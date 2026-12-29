@@ -197,4 +197,100 @@ class NotificationsAndDeadlinesTest extends TestCase
         $this->actingAs($member)->delete(route('notifications.destroy', $notification))->assertRedirect();
         $this->assertDatabaseMissing('app_notifications', ['id' => $notification->id]);
     }
+
+    public function test_managers_do_not_receive_alerts_or_emails_while_members_receive_both_on_assignment(): void
+    {
+        Mail::fake();
+
+        $manager = User::factory()->manager()->create(['email' => 'mgr@example.com']);
+        $member = User::factory()->member()->create(['email' => 'mem@example.com']);
+
+        $team = Team::create(['name' => 'Alpha', 'created_by' => $manager->id]);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $manager->id, 'role' => 'Manager']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $member->id, 'role' => 'Developer']);
+
+        $project = Project::create([
+            'team_id' => $team->id,
+            'created_by' => $manager->id,
+            'name' => 'Web Portal',
+            'status' => Project::STATUS_ACTIVE,
+            'deadline' => now()->addDay()->toDateString(),
+        ]);
+        $project->members()->attach([$manager->id, $member->id]);
+
+        // Manager receives zero alerts & zero emails from sync and scheduled command
+        $mgrResult = app(NotificationService::class)->syncForUser($manager, sendEmail: true);
+        $this->assertSame(0, $mgrResult['created']);
+        $this->assertSame(0, $mgrResult['emailed']);
+        $this->actingAs($manager)->get(route('notifications.index'))->assertOk()->assertSee('No notifications or deadline alerts.');
+
+        $this->artisan('scrum:send-deadline-warnings')->assertSuccessful();
+        Mail::assertNotSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('mgr@example.com'));
+
+        // Assigning a task to a member immediately creates in-app alert + sends email to member
+        $this->actingAs($manager)
+            ->post(route('teams.projects.tasks.store', ['team' => $team, 'project' => $project]), [
+                'title' => 'Ship Login Page',
+                'assigned_to' => $member->id,
+                'due_date' => now()->addDays(2)->toDateString(),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('app_notifications', ['user_id' => $manager->id]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $member->id,
+            'type' => AppNotification::TYPE_TASK_ASSIGNED,
+        ]);
+
+        Mail::assertSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('mem@example.com'));
+        Mail::assertNotSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('mgr@example.com'));
+    }
+
+    public function test_unassigned_todo_due_today_alerts_and_emails_all_project_members_automatically(): void
+    {
+        Mail::fake();
+
+        $manager = User::factory()->manager()->create(['email' => 'boss@example.com']);
+        $alice = User::factory()->member()->create(['email' => 'alice@example.com']);
+        $bob = User::factory()->member()->create(['email' => 'bob@example.com']);
+
+        $team = Team::create(['name' => 'Sprint Team', 'created_by' => $manager->id]);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $manager->id, 'role' => 'Manager']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $alice->id, 'role' => 'Developer']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $bob->id, 'role' => 'QA']);
+
+        $project = Project::create([
+            'team_id' => $team->id,
+            'created_by' => $manager->id,
+            'name' => 'Main App',
+            'status' => Project::STATUS_ACTIVE,
+        ]);
+        $project->members()->attach([$manager->id, $alice->id, $bob->id]);
+
+        // Manager creates an unassigned To Do whose deadline is TODAY
+        $this->actingAs($manager)
+            ->post(route('teams.projects.tasks.store', ['team' => $team, 'project' => $project]), [
+                'title' => 'Submit Final Report',
+                'assigned_to' => null,
+                'due_date' => now()->toDateString(),
+            ])
+            ->assertRedirect();
+
+        // Both project members immediately get the Due Today in-app alert AND email; manager gets neither
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $alice->id,
+            'title' => 'Due today: Submit Final Report',
+        ]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $bob->id,
+            'title' => 'Due today: Submit Final Report',
+        ]);
+        $this->assertDatabaseMissing('app_notifications', [
+            'user_id' => $manager->id,
+        ]);
+
+        Mail::assertSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('alice@example.com'));
+        Mail::assertSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('bob@example.com'));
+        Mail::assertNotSent(DeadlineWarningMail::class, fn ($mail) => $mail->hasTo('boss@example.com'));
+    }
 }

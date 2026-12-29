@@ -175,10 +175,73 @@ class AuthAndCorePagesTest extends TestCase
             ->get('/home')
             ->assertOk()
             ->assertSee('Welcome Back, Safwan Noor')
+            ->assertSee('AI summary')
             ->assertSee('Checklist')
+            ->assertSee('No alerts')
             ->assertSee('Pending Tasks')
+            ->assertSee('No new tasks')
             ->assertSee('Notification')
             ->assertSee('Profile');
+    }
+
+    public function test_home_pending_tasks_shows_all_todo_tasks_for_manager_and_member(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $member = User::factory()->member()->create();
+        $team = Team::create(['name' => 'Core Team', 'created_by' => $manager->id]);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $manager->id, 'role' => 'Manager']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $member->id, 'role' => 'Developer']);
+
+        $sharedProject = \App\Models\Project::create(['team_id' => $team->id, 'created_by' => $manager->id, 'name' => 'Shared App']);
+        $sharedProject->members()->attach([$manager->id, $member->id]);
+
+        $managerOnlyProject = \App\Models\Project::create(['team_id' => $team->id, 'created_by' => $manager->id, 'name' => 'Private Plan']);
+        $managerOnlyProject->members()->attach([$manager->id]);
+
+        \App\Models\Task::create([
+            'team_id' => $team->id,
+            'project_id' => $sharedProject->id,
+            'title' => 'Unassigned Shared To Do',
+            'status' => \App\Models\Task::STATUS_TODO,
+            'priority' => \App\Models\Task::PRIORITY_MEDIUM,
+            'assigned_to' => null,
+            'created_by' => $manager->id,
+        ]);
+
+        \App\Models\Task::create([
+            'team_id' => $team->id,
+            'project_id' => $managerOnlyProject->id,
+            'title' => 'Manager Only To Do',
+            'status' => \App\Models\Task::STATUS_TODO,
+            'priority' => \App\Models\Task::PRIORITY_HIGH,
+            'assigned_to' => null,
+            'created_by' => $manager->id,
+        ]);
+
+        \App\Models\Task::create([
+            'team_id' => $team->id,
+            'project_id' => $sharedProject->id,
+            'title' => 'Already Finished Task',
+            'status' => \App\Models\Task::STATUS_DONE,
+            'priority' => \App\Models\Task::PRIORITY_LOW,
+            'assigned_to' => $member->id,
+            'created_by' => $manager->id,
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($manager)
+            ->get('/home')
+            ->assertOk()
+            ->assertSee('Unassigned Shared To Do')
+            ->assertSee('Manager Only To Do')
+            ->assertDontSee('No new tasks');
+
+        $this->actingAs($member)
+            ->get('/home')
+            ->assertOk()
+            ->assertSee('Unassigned Shared To Do')
+            ->assertDontSee('Manager Only To Do')
+            ->assertDontSee('No new tasks');
     }
 
     public function test_teams_page_renders_role_specific_layouts(): void
@@ -190,14 +253,14 @@ class AuthAndCorePagesTest extends TestCase
         $this->actingAs($manager)
             ->get('/teams')
             ->assertOk()
-            ->assertSee('Manager View')
+            ->assertDontSee('Manager View')
             ->assertSee('Create new team')
             ->assertSee('Create your first team');
 
         $this->actingAs($member)
             ->get('/teams')
             ->assertOk()
-            ->assertSee('Member View')
+            ->assertDontSee('Member View')
             ->assertSee('Join a Team')
             ->assertSee('Join your first team');
 
@@ -210,20 +273,36 @@ class AuthAndCorePagesTest extends TestCase
             ->get('/teams')
             ->assertOk()
             ->assertSee('Demo Team')
-            ->assertSee('Manager View')
+            ->assertDontSee('Manager View')
             ->assertSee('Create new team')
             ->assertSee('Project Settings')
             ->assertSee('Create new project')
-            ->assertSee('Show all messages');
+            ->assertSee('Show all messages')
+            ->assertSeeInOrder([
+                'Meetings',
+                'Team Folder',
+                'See others contribution',
+                'Analytics Dashboard',
+                'Feedbacks',
+                'Support',
+            ]);
 
         $this->actingAs($member)
             ->get('/teams')
             ->assertOk()
             ->assertSee('Demo Team')
-            ->assertSee('Member View')
+            ->assertDontSee('Member View')
             ->assertSee('Join a Team')
             ->assertDontSee('Create new project')
             ->assertDontSee('Project Settings')
-            ->assertSee('Show all messages');
+            ->assertSee('Show all messages')
+            ->assertSeeInOrder([
+                'Meetings',
+                'Team Folder',
+                'See others contribution',
+                'Analytics Dashboard',
+                'Feedbacks',
+                'Support',
+            ]);
     }
 }

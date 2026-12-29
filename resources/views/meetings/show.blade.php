@@ -47,7 +47,7 @@
         {{-- Main 2-Column Layout: Audio Call Room + Meeting Notes --}}
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {{-- Left: In-App Audio Call --}}
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-8">
                 <div class="mb-4 border-b border-slate-100 pb-4">
                     <p class="text-xs font-semibold uppercase tracking-wider text-teal-700">{{ $team->name }}</p>
                     <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">{{ $meeting->title }}</h1>
@@ -61,14 +61,12 @@
                     {{-- Audio-only Jitsi Meet Container --}}
                     <div
                         id="jitsi-audio-container"
-                        class="flex min-h-[300px] items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-xs text-slate-300"
+                        class="flex min-h-[480px] items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-xs text-slate-300"
                     >
                         Connecting to audio call room...
                     </div>
 
-                    <p id="call-status-text" class="mt-3 text-xs text-slate-500">
-                        Audio-only mode (video disabled). Room: <span class="font-mono">{{ $meeting->room_name }}</span>
-                    </p>
+                    <p id="call-status-text" class="mt-3 text-xs text-slate-500 empty:hidden"></p>
 
                     {{-- Required Call Controls: Mic Mute + End Call --}}
                     <div class="mt-5 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -136,7 +134,7 @@
             </section>
 
             {{-- Right: Meeting Notes Text Box --}}
-            <section class="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
+            <section class="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
                 <div class="mb-3 flex items-start justify-between gap-2">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Meeting Notes</h2>

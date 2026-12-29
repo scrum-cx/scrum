@@ -133,6 +133,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Auto-submit select filters (e.g., contribution project dropdown)
+    document.querySelectorAll('[data-auto-submit]').forEach((el) => {
+        el.addEventListener('change', () => {
+            el.form?.submit();
+        });
+    });
+
     // Live preview for profile picture picker
     document.querySelectorAll('[data-avatar-input]').forEach((input) => {
         input.addEventListener('change', () => {

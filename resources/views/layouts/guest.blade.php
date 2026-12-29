@@ -19,10 +19,6 @@
         <main class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
             @yield('content')
         </main>
-
-        <p class="mt-6 text-xs text-slate-500">
-            CSE470 Group 7 &middot; Team Collaboration &amp; Project Management Platform
-        </p>
     </div>
 </body>
 </html>

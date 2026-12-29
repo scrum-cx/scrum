@@ -46,15 +46,7 @@
             {{-- Member Overview Cards --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4">
-                    <span class="rounded-full {{ $isOwner ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700' }} px-2.5 py-0.5 text-xs font-semibold">
-                        {{ $team->name }} &middot; {{ $isOwner ? 'Manager Oversight' : 'Member Feedback' }}
-                    </span>
-                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Peer Feedback &amp; End-of-Project Ratings</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ $isOwner
-                            ? 'Click any member to give feedback and a 1–5 star rating, or review anonymous peer feedback submitted across the team.'
-                            : 'View feedback from your manager and anonymous ratings from teammates, and submit 1–5 star anonymous peer ratings.' }}
-                    </p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Peer Feedback &amp; End-of-Project Ratings</h1>
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -102,7 +94,6 @@
             {{-- Give Feedback Form --}}
             <section id="give-feedback-form" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-bold text-slate-900">Give Feedback &amp; Star Rating</h2>
-                <p class="mt-1 text-xs text-slate-500">Select a teammate and optionally link this rating to a completed project. Feedback from members is sent anonymously; only manager feedback shows the sender&rsquo;s name.</p>
 
                 @if ($rateableMembers->isEmpty())
                     <p class="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs text-slate-500">
@@ -308,13 +299,7 @@
         @else
             {{-- Weekly Check-ins Tab --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-700">
-                    {{ $team->name }} &middot; Weekly Check-in
-                </span>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Weekly Check-in Form</h1>
-                <p class="mt-1 text-sm text-slate-500">
-                    Share what you accomplished this week, your plan for next week, any blockers, and your confidence rating. Submitting again for the same week updates your entry.
-                </p>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Weekly Check-in Form</h1>
 
                 <form method="POST" action="{{ route('teams.checkins.store', $team) }}" class="mt-5 space-y-4">
                     @csrf

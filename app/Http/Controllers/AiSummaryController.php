@@ -16,9 +16,46 @@ class AiSummaryController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'scope' => ['required', 'in:individual,team'],
+            'scope' => ['required', 'in:individual,team,combined'],
             'team_id' => ['nullable', 'integer', 'required_if:scope,team'],
         ]);
+
+        if ($validated['scope'] === 'combined') {
+            $individualUpdate = $this->aiSummary->generateIndividualUpdate($user);
+            $teamUpdate = null;
+
+            $team = null;
+            if (! empty($validated['team_id'])) {
+                $team = Team::findOrFail((int) $validated['team_id']);
+            } else {
+                $team = $user->isManager()
+                    ? $user->createdTeams()->orderBy('name')->first()
+                    : $user->joinedTeams()->orderBy('teams.name')->first();
+            }
+
+            if ($team) {
+                if ($user->isManager()) {
+                    abort_unless($team->isOwnedBy($user), 403);
+                } else {
+                    abort_unless($team->hasMember($user), 403);
+                }
+
+                $teamUpdate = $this->aiSummary->generateTeamUpdate($team, $user);
+            }
+
+            $usedGemini = $individualUpdate->isGemini() || ($teamUpdate && $teamUpdate->isGemini());
+            $hasKey = filled(config('services.gemini.api_key'));
+
+            $status = $usedGemini
+                ? 'Weekly summary refreshed.'
+                : ($hasKey
+                    ? 'Summary refreshed using fallback data because the AI request failed.'
+                    : 'Weekly summary refreshed.');
+
+            return redirect()
+                ->route('home')
+                ->with('status', $status);
+        }
 
         if ($validated['scope'] === 'team') {
             $team = Team::findOrFail((int) $validated['team_id']);
@@ -33,10 +70,10 @@ class AiSummaryController extends Controller
             $hasKey = filled(config('services.gemini.api_key'));
 
             $status = $update->isGemini()
-                ? "Team AI summary for \"{$team->name}\" refreshed via Gemini AI."
+                ? "Team summary for \"{$team->name}\" refreshed."
                 : ($hasKey
-                    ? "Team summary for \"{$team->name}\" used Smart Fallback because the Gemini API call failed (check storage/logs/laravel.log)."
-                    : "Team summary for \"{$team->name}\" refreshed using Smart Fallback (add GEMINI_API_KEY in .env to enable Gemini AI).");
+                    ? "Team summary for \"{$team->name}\" used fallback data because the AI request failed."
+                    : "Team summary for \"{$team->name}\" refreshed.");
 
             return redirect()
                 ->route('home', ['summary_tab' => 'team', 'summary_team' => $team->id])
@@ -47,10 +84,10 @@ class AiSummaryController extends Controller
         $hasKey = filled(config('services.gemini.api_key'));
 
         $status = $update->isGemini()
-            ? 'Your individual weekly summary was refreshed via Gemini AI.'
+            ? 'Your weekly summary was refreshed.'
             : ($hasKey
-                ? 'Your individual summary used Smart Fallback because the Gemini API call failed (check storage/logs/laravel.log).'
-                : 'Your individual summary was refreshed using Smart Fallback (add GEMINI_API_KEY in .env to enable Gemini AI).');
+                ? 'Your summary used fallback data because the AI request failed.'
+                : 'Your weekly summary was refreshed.');
 
         return redirect()
             ->route('home', ['summary_tab' => 'individual'])

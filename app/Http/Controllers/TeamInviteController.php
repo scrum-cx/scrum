@@ -86,6 +86,12 @@ class TeamInviteController extends Controller
 
     private function attachMemberAndRedirect($user, Team $team): RedirectResponse
     {
+        if ($team->isLocked()) {
+            return redirect()
+                ->route('teams.join')
+                ->withErrors(['invite_link' => "Team \"{$team->name}\" is currently locked until the manager re-subscribes to Plus."]);
+        }
+
         $alreadyJoined = $team->memberships()
             ->where('user_id', $user->id)
             ->exists();

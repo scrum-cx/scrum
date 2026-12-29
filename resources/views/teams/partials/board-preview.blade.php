@@ -48,24 +48,13 @@
                     @endforeach
                 </select>
 
-                <div class="grid grid-cols-2 gap-2">
-                    <select
-                        name="priority"
-                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
-                    >
-                        @foreach (\App\Models\Task::PRIORITIES as $value => $label)
-                            <option value="{{ $value }}" @selected(old('priority', 'medium') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-
-                    <input
-                        name="due_date"
-                        type="date"
-                        value="{{ old('due_date') }}"
-                        aria-label="Due date"
-                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
-                    >
-                </div>
+                <input
+                    name="due_date"
+                    type="date"
+                    value="{{ old('due_date') }}"
+                    aria-label="Due date"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                >
             </div>
 
             <div class="flex justify-end">
@@ -86,26 +75,23 @@
         @php
             $colTasks = $tasks->where('status', $statusKey);
         @endphp
-        <div class="flex flex-col rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div class="mb-3 flex items-center justify-between">
-                <h4 class="text-sm font-bold {{ $meta['header'] }}">{{ $meta['label'] }}</h4>
-                <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+        <div class="flex min-h-[280px] flex-col rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-3.5 flex items-center justify-between">
+                <h4 class="text-base font-bold {{ $meta['header'] }}">{{ $meta['label'] }}</h4>
+                <span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                     {{ $colTasks->count() }}
                 </span>
             </div>
 
-            <div class="flex-1 space-y-2.5">
+            <div class="flex-1 space-y-3">
                 @forelse ($colTasks as $task)
                     @php
                         $isMine = (int) $task->assigned_to === (int) auth()->id();
                         $overdue = $task->isOverdue();
                     @endphp
-                    <article class="rounded-lg border {{ $overdue ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-white' }} p-3 shadow-xs">
+                    <article class="rounded-lg border {{ $overdue ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-white' }} p-3.5 shadow-xs">
                         <div class="flex items-start justify-between gap-2">
-                            <p class="text-xs font-bold leading-snug text-slate-900">{{ $task->title }}</p>
-                            <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold {{ $task->priorityBadgeClasses() }}">
-                                {{ $task->priorityLabel() }}
-                            </span>
+                            <p class="text-sm font-bold leading-snug text-slate-900">{{ $task->title }}</p>
                         </div>
 
                         <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
@@ -162,7 +148,7 @@
                         </div>
                     </article>
                 @empty
-                    <div class="flex min-h-[100px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-3 py-5 text-center text-xs text-slate-400">
+                    <div class="flex min-h-[200px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-3 py-6 text-center text-xs text-slate-400">
                         {{ $meta['empty'] }}
                     </div>
                 @endforelse

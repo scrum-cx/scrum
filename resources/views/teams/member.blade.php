@@ -18,9 +18,6 @@
                     <h1 class="text-xl font-bold tracking-tight text-slate-900">
                         {{ $currentTeam ? $currentTeam->name : 'No Team Yet' }}
                     </h1>
-                    <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-700">
-                        Member View
-                    </span>
 
                     @if ($currentTeam)
                         <a
@@ -62,12 +59,17 @@
                                 Joined Teams ({{ $teams->count() }})
                             </p>
                             @forelse ($teams as $teamOption)
+                                @php $optionLocked = $teamOption->isLocked(); @endphp
                                 <a
                                     href="{{ route('teams.show', $teamOption) }}"
                                     class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition {{ $currentTeam && $currentTeam->id === $teamOption->id ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-100' }}"
                                 >
                                     <span class="truncate">{{ $teamOption->name }}</span>
-                                    <span class="shrink-0 text-[11px] text-slate-400">{{ $teamOption->memberships_count }}</span>
+                                    @if ($optionLocked)
+                                        <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Locked</span>
+                                    @else
+                                        <span class="shrink-0 text-[11px] text-slate-400">{{ $teamOption->memberships_count }}</span>
+                                    @endif
                                 </a>
                             @empty
                                 <p class="mx-1 mb-1 mt-1 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
@@ -244,14 +246,6 @@
                         </a>
 
                         <a
-                            href="{{ route('teams.analytics.index', $currentTeam) }}"
-                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
-                        >
-                            <p class="text-sm font-bold text-slate-900">Analytics Dashboard</p>
-                            <p class="mt-1 text-xs text-slate-500">Personal progress &amp; trends</p>
-                        </a>
-
-                        <a
                             href="{{ route('teams.contributions.index', $currentTeam) }}"
                             class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
@@ -260,11 +254,11 @@
                         </a>
 
                         <a
-                            href="{{ route('teams.support.index', $currentTeam) }}"
+                            href="{{ route('teams.analytics.index', $currentTeam) }}"
                             class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
                         >
-                            <p class="text-sm font-bold text-slate-900">Support</p>
-                            <p class="mt-1 text-xs text-slate-500">Send &amp; track issue requests</p>
+                            <p class="text-sm font-bold text-slate-900">Analytics Dashboard</p>
+                            <p class="mt-1 text-xs text-slate-500">Personal progress &amp; trends</p>
                         </a>
 
                         <a
@@ -273,6 +267,14 @@
                         >
                             <p class="text-sm font-bold text-slate-900">Feedbacks</p>
                             <p class="mt-1 text-xs text-slate-500">Check-ins &amp; peer ratings</p>
+                        </a>
+
+                        <a
+                            href="{{ route('teams.support.index', $currentTeam) }}"
+                            class="block rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
+                        >
+                            <p class="text-sm font-bold text-slate-900">Support</p>
+                            <p class="mt-1 text-xs text-slate-500">Send &amp; track issue requests</p>
                         </a>
                     </section>
                 </div>

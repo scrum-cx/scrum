@@ -78,13 +78,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                        Admin Analytics &middot; All Owned Teams
-                    </span>
-                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Company-Wide Project &amp; Team Health</h1>
-                    <p class="mt-1 text-sm text-slate-500">
-                        Aggregated monitoring across all teams managed by {{ $user->name }}.
-                    </p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Company-Wide Project &amp; Team Health</h1>
                 </div>
                 <div class="text-left sm:text-right">
                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $healthBadge }}">
@@ -95,12 +89,6 @@
                     </p>
                 </div>
             </div>
-
-            @if ($report['has_task_data'])
-                <div class="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs text-teal-900">
-                    <strong>Live Task Metrics Active:</strong> {{ $kpis['tasks_done'] }} completed, {{ $kpis['tasks_remaining'] }} remaining, and {{ $kpis['tasks_overdue'] }} overdue task(s) across all managed teams.
-                </div>
-            @endif
         </section>
 
         {{-- KPI Cards --}}
@@ -148,7 +136,6 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 border-b border-slate-100 pb-4">
                 <h2 class="text-lg font-bold text-slate-900">Team-by-Team Health Comparison</h2>
-                <p class="mt-1 text-xs text-slate-500">Click any team name to drill into that team&rsquo;s analytics dashboard.</p>
             </div>
 
             @if ($report['team_summaries']->isEmpty())
@@ -231,7 +218,6 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 border-b border-slate-100 pb-4">
                     <h2 class="text-lg font-bold text-slate-900">Workload Trends by Person</h2>
-                    <p class="mt-1 text-xs text-slate-500">Active project load aggregated across all teams you manage.</p>
                 </div>
 
                 <div class="space-y-3">
@@ -263,10 +249,7 @@
         {{-- Company-Wide Project Health Table (with live team & health filters) --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">Company-Wide Project Health</h2>
-                    <p class="mt-1 text-xs text-slate-500">Every project across all teams you manage, prioritized by deadline risk.</p>
-                </div>
+                <h2 class="text-lg font-bold text-slate-900">Company-Wide Project Health</h2>
 
                 @if ($report['project_rows']->isNotEmpty())
                     <div class="flex flex-wrap items-center gap-2">

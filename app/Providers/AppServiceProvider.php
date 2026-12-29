@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.partials.navbar', function ($view): void {
             $user = Auth::user();
 
-            if (! $user || ! Schema::hasTable('app_notifications')) {
+            if (! $user || $user->isManager() || ! Schema::hasTable('app_notifications')) {
                 $view->with([
                     'navNotifications' => collect(),
                     'navUnreadCount' => 0,
@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if (Schema::hasTable('tasks') && Schema::hasTable('projects')) {
-                app(NotificationService::class)->syncForUser($user, sendEmail: false);
+                app(NotificationService::class)->syncForUser($user, sendEmail: false, emailOnNew: true);
             }
 
             $navNotifications = AppNotification::where('user_id', $user->id)
